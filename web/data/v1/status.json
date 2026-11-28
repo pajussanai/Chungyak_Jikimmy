@@ -1,0 +1,72 @@
+{
+ "schema": 1,
+ "dataVersion": "83e51548370c64cb2149d6dc958fe2cb9b3d68a4bcce8277e02df899e56b358c",
+ "generatedAt": "2026-11-28T02:51:32+09:00",
+ "collection": {
+  "result": "SUCCESS",
+  "startedAt": "2026-11-28T01:41:49+09:00",
+  "finishedAt": "2026-11-28T01:44:49+09:00",
+  "sources": {
+   "APPLYHOME": {
+    "result": "SUCCESS",
+    "announcements": 320,
+    "events": 2185
+   },
+   "LH": {
+    "result": "SUCCESS",
+    "announcements": 436,
+    "events": 3283
+   },
+   "MYHOME": {
+    "result": "SUCCESS",
+    "announcements": 88,
+    "events": 264
+   },
+   "SH_PORTAL": {
+    "result": "SUCCESS",
+    "announcements": 8,
+    "events": 45
+   }
+  }
+ },
+ "calendar": {
+  "generated": true,
+  "generatedAt": "2026-11-28T02:51:32+09:00",
+  "window": {
+   "from": "2026-05",
+   "to": "2028-11"
+  },
+  "months": 31,
+  "details": 765,
+  "bySource": {
+   "SH_PORTAL": {
+    "announcements": 5,
+    "events": 21
+   },
+   "LH": {
+    "announcements": 435,
+    "events": 3258
+   },
+   "APPLYHOME": {
+    "announcements": 320,
+    "events": 1917
+   },
+   "MYHOME": {
+    "announcements": 6,
+    "events": 18
+   }
+  }
+ },
+ "announcements": {
+  "total": 770,
+  "active": 765,
+  "history": 5,
+  "byState": {
+   "CLOSED": 287,
+   "OPEN": 369,
+   "UPCOMING": 106,
+   "UNSCHEDULED": 3,
+   "ARCHIVED": 5
+  }
+ }
+}

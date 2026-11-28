@@ -1,0 +1,67 @@
+# 청약지키미(Chungyak_Jikimmy) → GitHub Pages (https://pajussanai.github.io/Chungyak_Jikimmy/)
+#
+# 흐름: 데이터(web/data/v1) 검사 → 정적 분석 → Flutter 웹 빌드(하위 경로) → 빌드 결과 검사 → Pages 배포
+# - DB·공공데이터 API에 접속하지 않으며 비밀값(Secrets)을 쓰지 않는다.
+# - 앱 코드나 데이터 중 하나만 바뀌어도 다시 빌드·배포한다. 수동 실행(workflow_dispatch)도 가능.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+
+      - name: Install packages
+        run: flutter pub get
+
+      - name: Verify data (paths, SHA-256, status.json)
+        run: dart run tool/verify_data.dart web/data/v1
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Build (base href /Chungyak_Jikimmy/)
+        run: flutter build web --release --base-href /Chungyak_Jikimmy/
+
+      - name: Check build output
+        run: |
+          grep -q '<base href="/Chungyak_Jikimmy/">' build/web/index.html
+          dart run tool/verify_data.dart build/web/data/v1
+          if find build/web -name '*.map' | grep -q .; then echo 'source map found'; exit 1; fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
