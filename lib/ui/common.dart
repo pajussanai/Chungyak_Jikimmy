@@ -59,33 +59,36 @@ class AppTitle extends StatelessWidget {
   );
 }
 
-/// 공급유형 배지: 임대(블루·열쇠) / 분양(그린·건물) + 유형 이름
+/// 공급유형 배지: 계열 색(옅은 배경 + 진한 글자) + 임대(열쇠)·분양(건물) 아이콘 + 유형 이름
 class SupplyBadge extends StatelessWidget {
   final String? supplyType;
   const SupplyBadge(this.supplyType, {super.key});
   @override
   Widget build(BuildContext context) {
+    final f = familyOf(supplyType);
     final c = categoryOf(supplyType);
+    final color = f == null ? AppColors.muted : familyColor[f]!;
+    final soft = f == null ? const Color(0xFFF3F4F6) : familySoft[f]!;
     final name = supplyType == null
         ? '유형 미상'
         : supplyTypeName[supplyType] ?? supplyType!;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: categorySoft[c],
-        borderRadius: BorderRadius.circular(6),
+        color: soft,
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(categoryIcon[c], size: 13, color: categoryColor[c]),
+          Icon(categoryIcon[c], size: 13, color: color),
           const SizedBox(width: 3),
           Text(
             name,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: categoryColor[c],
+              fontWeight: FontWeight.w800,
+              color: color,
             ),
           ),
         ],
@@ -112,22 +115,29 @@ const stateName = {
 };
 String displayState(ListEntry e) => e.applying ? 'APPLYING' : e.state;
 
-/// 상태 라벨 색(글자, 배경): 접수 중만 진한 블루 바탕으로 가장 눈에 띄게, 나머지는 의미별 절제된 색
+/// 상태 라벨: 주택 계열 색과 겹치지 않게 흑·백·회색 형태로 구분한다(색이 아니라 모양으로).
+///   접수 중 = 검정 바탕 흰 글자 / 예정 = 흰 바탕 검정 테두리 / 진행 중 = 회색 바탕
+///   일정 미정 = 흰 바탕 회색 테두리 / 종료·이력 = 옅은 회색 바탕 회색 글자
 const stateStyle = {
-  'APPLYING': (Colors.white, AppColors.navy),
-  'UPCOMING': (AppColors.navy, AppColors.navySoft),
-  'OPEN': (Colors.white, Color(0xFF374151)),
-  'UNSCHEDULED': (Color(0xFF9A3412), Color(0xFFFFEDD5)),
-  'CLOSED': (Color(0xFF374151), Color(0xFFF3F4F6)),
-  'ARCHIVED': (Color(0xFF374151), Color(0xFFF3F4F6)),
+  'APPLYING': (Colors.white, Color(0xFF111827), null),
+  'UPCOMING': (Color(0xFF111827), Colors.white, Color(0xFF111827)),
+  'OPEN': (Color(0xFF111827), Color(0xFFE5E7EB), null),
+  'UNSCHEDULED': (Color(0xFF4B5563), Colors.white, Color(0xFF9CA3AF)),
+  'CLOSED': (Color(0xFF4B5563), Color(0xFFF3F4F6), null),
+  'ARCHIVED': (Color(0xFF4B5563), Color(0xFFF3F4F6), null),
 };
 
-Tag stateTag(String ds) =>
-    Tag(stateName[ds]!, fg: stateStyle[ds]!.$1, bg: stateStyle[ds]!.$2);
+Tag stateTag(String ds) => Tag(
+  stateName[ds]!,
+  fg: stateStyle[ds]!.$1,
+  bg: stateStyle[ds]!.$2,
+  border: stateStyle[ds]!.$3,
+);
 
-/// 정정·취소 라벨
-const correctionTag = Tag('정정', fg: Color(0xFFB91C1C), bg: Color(0xFFFEE2E2));
-const cancelTag = Tag('취소', fg: Color(0xFFB91C1C), bg: Color(0xFFFEE2E2));
+/// 정정·취소 = 빨강 바탕 흰 글자(가장 주의), 신규 = 노랑 바탕
+const correctionTag = Tag('정정', fg: Colors.white, bg: Color(0xFFB91C1C));
+const cancelTag = Tag('취소', fg: Colors.white, bg: Color(0xFFB91C1C));
+const newTag = Tag('신규', fg: Color(0xFF111827), bg: Color(0xFFFDE047));
 
 /// 관심 공고 저장 버튼(북마크)
 class BookmarkButton extends StatelessWidget {
@@ -198,3 +208,9 @@ class EmptyNotice extends StatelessWidget {
 
 /// 화면 폭 기준(공통)
 bool isWide(BuildContext context) => MediaQuery.sizeOf(context).width >= 900;
+
+/// 칩 채움색: 선택하면 [c], 아니면 흰색(테마의 기본 선택색 대신 의미 색을 쓰고 싶을 때)
+WidgetStateProperty<Color?> chipFill(Color c) =>
+    WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.selected) ? c : Colors.white,
+    );

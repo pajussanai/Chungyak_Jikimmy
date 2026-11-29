@@ -89,13 +89,34 @@ class _FilterPanelState extends State<_FilterPanel> {
   Set<String> get _selectedTypes =>
       f.supplyTypes.isEmpty ? _allTypes.toSet() : f.supplyTypes;
 
-  void _toggleCategory(HousingCategory c) {
-    final types = _typesOf(c);
+  /// 계열의 데이터에 있는 공급유형(많은 순)
+  List<String> _typesOfFamily(HousingFamily fam) {
+    final list = familyTypes[fam]!
+        .where((t) => (widget.supplyCounts[t] ?? 0) > 0)
+        .toList();
+    list.sort(
+      (a, b) => widget.supplyCounts[b]!.compareTo(widget.supplyCounts[a]!),
+    );
+    return list;
+  }
+
+  /// 묶음 선택 상태: true=전부, false=일부, null=없음(전체 보기 상태 포함)
+  bool? _stateOf(List<String> types) => f.supplyTypes.isEmpty
+      ? null
+      : types.every(f.supplyTypes.contains)
+      ? true
+      : types.any(f.supplyTypes.contains)
+      ? false
+      : null;
+
+  void _toggleCategory(HousingCategory c) => _toggleSet(_typesOf(c));
+
+  /// 묶음(대분류·계열) 켜고 끄기: 전체 상태에서 누르면 그 묶음만 고른다
+  void _toggleSet(List<String> types) {
     final sel = {..._selectedTypes};
     final onlyAll = f.supplyTypes.isEmpty;
     final allOn = !onlyAll && types.every(sel.contains);
     if (onlyAll) {
-      // 전체 상태에서 대분류를 누르면 그 대분류만 고른다
       setState(() => f = f.copyWith(supplyTypes: types.toSet()));
     } else if (allOn) {
       sel.removeAll(types);
@@ -193,7 +214,7 @@ class _FilterPanelState extends State<_FilterPanel> {
               _Section(
                 icon: Icons.home_work_outlined,
                 title: '주택 유형',
-                note: '대분류를 누르면 하위 유형을 한꺼번에 고르고, 하위 유형은 하나씩 켜고 끌 수 있어요.',
+                note: '임대·분양 → 계열(색) → 세부 유형 순서로 고를 수 있어요. 계열을 누르면 그 안의 유형을 한꺼번에 골라요.',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -229,46 +250,62 @@ class _FilterPanelState extends State<_FilterPanel> {
                       HousingCategory.sale,
                     ]) ...[
                       Padding(
-                        padding: const EdgeInsets.only(top: 12, bottom: 6),
+                        padding: const EdgeInsets.only(top: 14, bottom: 4),
                         child: Row(
                           children: [
                             Icon(
                               categoryIcon[c],
                               size: 16,
-                              color: categoryColor[c],
+                              color: AppColors.text,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               categoryName[c]!,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: categoryColor[c],
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.text,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final t in _typesOf(c))
-                            FilterChip(
-                              label: Text(
-                                '${supplyTypeName[t] ?? t} ${widget.supplyCounts[t]}',
+                      for (final fam in HousingFamily.values.where(
+                        (x) =>
+                            categoryOfFamily(x) == c &&
+                            _typesOfFamily(x).isNotEmpty,
+                      ))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _FamilyChip(
+                                family: fam,
+                                state: _stateOf(_typesOfFamily(fam)),
+                                onTap: () => _toggleSet(_typesOfFamily(fam)),
                               ),
-                              selected: f.supplyTypes.contains(t),
-                              selectedColor: categoryColor[c],
-                              side: BorderSide(
-                                color: f.supplyTypes.contains(t)
-                                    ? categoryColor[c]!
-                                    : const Color(0xFFD1D5DB),
-                              ),
-                              onSelected: (_) => _toggleType(t),
-                            ),
-                        ],
-                      ),
+                              // 계열에 유형이 하나뿐이면(행복주택) 계열 칩만 보여 준다
+                              if (_typesOfFamily(fam).length > 1)
+                                for (final t in _typesOfFamily(fam))
+                                  FilterChip(
+                                    label: Text(
+                                      '${supplyTypeName[t] ?? t} ${widget.supplyCounts[t]}',
+                                    ),
+                                    selected: f.supplyTypes.contains(t),
+                                    color: chipFill(familyColor[fam]!),
+                                    side: BorderSide(
+                                      color: f.supplyTypes.contains(t)
+                                          ? familyColor[fam]!
+                                          : const Color(0xFFD1D5DB),
+                                    ),
+                                    onSelected: (_) => _toggleType(t),
+                                  ),
+                            ],
+                          ),
+                        ),
                     ],
                   ],
                 ),
@@ -323,7 +360,7 @@ class _FilterPanelState extends State<_FilterPanel> {
                           ),
                           label: Text(groupName[g]!),
                           selected: f.groups.contains(g),
-                          selectedColor: groupColor[g],
+                          color: chipFill(groupColor[g]!),
                           side: BorderSide(
                             color: f.groups.contains(g)
                                 ? groupColor[g]!
@@ -470,7 +507,7 @@ class _CategoryChip extends StatelessWidget {
     avatar: Icon(
       categoryIcon[category],
       size: 16,
-      color: state != null ? Colors.white : categoryColor[category],
+      color: state != null ? Colors.white : AppColors.text,
     ),
     showCheckmark: false,
     label: Text(
@@ -479,9 +516,9 @@ class _CategoryChip extends StatelessWidget {
           : categoryName[category]!,
     ),
     selected: state != null,
-    selectedColor: categoryColor[category],
+    color: chipFill(AppColors.text),
     side: BorderSide(
-      color: state != null ? categoryColor[category]! : const Color(0xFFD1D5DB),
+      color: state != null ? AppColors.text : const Color(0xFFD1D5DB),
     ),
     onSelected: (_) => onTap(),
   );
@@ -514,22 +551,32 @@ String regionSummary(FilterSpec f) {
 /// [present]: 데이터에 있는 공급유형(대분류 '전체' 판단용)
 String housingSummary(FilterSpec f, Set<String> present) {
   if (f.supplyTypes.isEmpty) return '전체 유형';
-  final rent = present.where(rentalTypes.contains).toSet();
-  final sale = present.where(saleTypes.contains).toSet();
   final sel = f.supplyTypes;
   final parts = <String>[];
-  final rest = <String>[];
-  if (rent.isNotEmpty && rent.every(sel.contains)) {
-    parts.add('임대주택');
-  } else {
-    rest.addAll(sel.where(rentalTypes.contains));
+  for (final c in [HousingCategory.rental, HousingCategory.sale]) {
+    final all = present.where(
+      (t) => familyOf(t) != null && categoryOfFamily(familyOf(t)!) == c,
+    );
+    if (all.isNotEmpty && all.every(sel.contains)) {
+      parts.add(categoryName[c]!);
+      continue;
+    }
+    // 대분류 전체가 아니면 계열 전체 → 계열 이름, 나머지는 유형 이름
+    for (final fam in HousingFamily.values.where(
+      (x) => categoryOfFamily(x) == c,
+    )) {
+      final ft = familyTypes[fam]!.where(present.contains).toList();
+      if (ft.isNotEmpty && ft.every(sel.contains)) {
+        parts.add(familyName[fam]!);
+      } else {
+        parts.addAll([
+          for (final t in ft)
+            if (sel.contains(t)) supplyTypeName[t] ?? t,
+        ]);
+      }
+    }
   }
-  if (sale.isNotEmpty && sale.every(sel.contains)) {
-    parts.add('분양주택');
-  } else {
-    rest.addAll(sel.where(saleTypes.contains));
-  }
-  return _few([...parts, for (final t in rest) supplyTypeName[t] ?? t], '개');
+  return _few(parts, '개');
 }
 
 String groupSummary(FilterSpec f) => [
@@ -543,4 +590,38 @@ String sourceSummary(FilterSpec f) => f.sources.isEmpty
 
 extension on String {
   String ifEmpty(String v) => isEmpty ? v : this;
+}
+
+/// 계열 칩: 계열 색. true=하위 전부 선택, false=일부, null=선택 안 함
+class _FamilyChip extends StatelessWidget {
+  final HousingFamily family;
+  final bool? state;
+  final VoidCallback onTap;
+  const _FamilyChip({
+    required this.family,
+    required this.state,
+    required this.onTap,
+  });
+  @override
+  Widget build(BuildContext context) => FilterChip(
+    avatar: Icon(
+      Icons.circle,
+      size: 12,
+      color: state != null ? Colors.white : familyColor[family],
+    ),
+    showCheckmark: false,
+    label: Text(
+      state == false
+          ? '${familyName[family]} (일부)'
+          : '${familyName[family]} 전체',
+      style: TextStyle(
+        fontWeight: FontWeight.w800,
+        color: state != null ? Colors.white : familyColor[family],
+      ),
+    ),
+    selected: state != null,
+    color: chipFill(familyColor[family]!),
+    side: BorderSide(color: familyColor[family]!),
+    onSelected: (_) => onTap(),
+  );
 }

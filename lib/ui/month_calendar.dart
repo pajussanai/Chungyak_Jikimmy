@@ -4,16 +4,16 @@ import 'package:flutter/material.dart';
 
 import 'labels.dart';
 
-/// 날짜 칸 표시: 고유 공고 수와 주택 대분류
+/// 날짜 칸 표시: 고유 공고 수와 계열별 공고 수
 class DayMark {
   final int count;
-  final bool rental, sale, other;
-  const DayMark(
-    this.count, {
-    this.rental = false,
-    this.sale = false,
-    this.other = false,
-  });
+  final Map<HousingFamily?, int> families; // null = 미분류
+  const DayMark(this.count, this.families);
+
+  /// 공고가 많은 계열 순
+  List<HousingFamily?> get ordered =>
+      (families.keys.toList()
+        ..sort((a, b) => families[b]!.compareTo(families[a]!)));
 }
 
 class MonthCalendar extends StatelessWidget {
@@ -136,11 +136,11 @@ class _DayCell extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 1.5),
       decoration: BoxDecoration(color: c, shape: BoxShape.circle),
     );
+    final ordered = m?.ordered ?? const <HousingFamily?>[];
     final kinds = [
-      if (m?.rental ?? false) '임대',
-      if (m?.sale ?? false) '분양',
-      if (m?.other ?? false) '기타',
-    ].join('·');
+      for (final f in ordered)
+        '${f == null ? '기타' : familyName[f]} ${m!.families[f]}',
+    ].join(', ');
     return Semantics(
       button: true,
       selected: isSelected,
@@ -196,9 +196,18 @@ class _DayCell extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (m.rental) dot(AppColors.rental),
-                      if (m.sale) dot(AppColors.sale),
-                      if (m.other) dot(AppColors.muted),
+                      for (final f in ordered.take(3))
+                        dot(f == null ? AppColors.muted : familyColor[f]!),
+                      if (ordered.length > 3)
+                        Text(
+                          '+${ordered.length - 3}',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.text,
+                            height: 1,
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 2),

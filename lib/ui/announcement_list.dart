@@ -314,19 +314,14 @@ class AnnouncementCard extends StatelessWidget {
                         children: [
                           stateTag(ds),
                           SupplyBadge(e.supplyType),
-                          if (e.isNew)
-                            const Tag(
-                              '신규',
-                              fg: Color(0xFF15803D),
-                              bg: Color(0xFFDCFCE7),
-                            ),
+                          if (e.isNew) newTag,
                           if (e.status == 'CORRECTION') correctionTag,
                           if (e.status == 'CANCELLED' ||
                               e.status == 'CANCEL_SUSPECTED')
                             Tag(
                               statusName[e.status]!,
-                              fg: AppColors.sunday,
-                              bg: const Color(0xFFFEE2E2),
+                              fg: Colors.white,
+                              bg: const Color(0xFFB91C1C),
                             ),
                           if (!e.onCalendar && e.state != 'ARCHIVED')
                             const Tag(

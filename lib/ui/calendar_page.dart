@@ -172,18 +172,12 @@ class _CalendarPageState extends State<CalendarPage> {
     }
     final marks = {
       for (final MapEntry(key: d, value: anns) in perDay.entries)
-        d: DayMark(
-          anns.length,
-          rental: anns.values.any(
-            (a) => categoryOf(a.supplyType) == HousingCategory.rental,
-          ),
-          sale: anns.values.any(
-            (a) => categoryOf(a.supplyType) == HousingCategory.sale,
-          ),
-          other: anns.values.any(
-            (a) => categoryOf(a.supplyType) == HousingCategory.other,
-          ),
-        ),
+        d: DayMark(anns.length, {
+          for (final a in anns.values)
+            familyOf(a.supplyType): anns.values
+                .where((x) => familyOf(x.supplyType) == familyOf(a.supplyType))
+                .length,
+        }),
     };
     final sel = ymdOf(selected);
     final keyEvents = [
@@ -613,36 +607,38 @@ class _MonthHeader extends StatelessWidget {
   );
 }
 
+/// 범례: 7개 주택 계열(색 점 + 이름)
 class _Legend extends StatelessWidget {
   const _Legend();
   @override
-  Widget build(BuildContext context) {
-    Widget item(Color c, IconData icon, String t) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+  Widget build(BuildContext context) => Wrap(
+    spacing: 12,
+    runSpacing: 6,
+    alignment: WrapAlignment.center,
+    children: [
+      for (final f in HousingFamily.values)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: familyColor[f],
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              familyName[f]!,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF374151),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 4),
-        Icon(icon, size: 14, color: c),
-        const SizedBox(width: 2),
-        Text(t, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-      ],
-    );
-    return Wrap(
-      spacing: 14,
-      runSpacing: 4,
-      alignment: WrapAlignment.center,
-      children: [
-        item(AppColors.rental, Icons.key_outlined, '임대'),
-        item(AppColors.sale, Icons.apartment_outlined, '분양'),
-        const Text(
-          '숫자 = 그날 일정이 있는 공고 수',
-          style: TextStyle(fontSize: 12, color: AppColors.muted),
-        ),
-      ],
-    );
-  }
+    ],
+  );
 }

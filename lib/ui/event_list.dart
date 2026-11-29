@@ -84,6 +84,8 @@ class DayAnnouncementList extends StatelessWidget {
             ],
           ),
         ),
+        if (groups.isNotEmpty)
+          _FamilyCounts(anns: [for (final (a, _) in groups) a]),
         if (!hasMonthData)
           const EmptyNotice(
             icon: Icons.event_busy_outlined,
@@ -448,12 +450,20 @@ class EventLabel extends StatelessWidget {
 class Tag extends StatelessWidget {
   final String text;
   final Color fg, bg;
-  const Tag(this.text, {super.key, required this.fg, required this.bg});
+  final Color? border; // 있으면 테두리 라벨
+  const Tag(
+    this.text, {
+    super.key,
+    required this.fg,
+    required this.bg,
+    this.border,
+  });
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(
       color: bg,
+      border: border == null ? null : Border.all(color: border!),
       borderRadius: BorderRadius.circular(4),
     ),
     child: Text(
@@ -461,4 +471,51 @@ class Tag extends StatelessWidget {
       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
     ),
   );
+}
+
+/// 선택한 날짜의 계열별 공고 수(많은 순)
+class _FamilyCounts extends StatelessWidget {
+  final List<AnnSummary> anns;
+  const _FamilyCounts({required this.anns});
+  @override
+  Widget build(BuildContext context) {
+    final m = <HousingFamily?, int>{};
+    for (final a in anns) {
+      final f = familyOf(a.supplyType);
+      m[f] = (m[f] ?? 0) + 1;
+    }
+    final keys = m.keys.toList()..sort((a, b) => m[b]!.compareTo(m[a]!));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 6,
+        children: [
+          for (final f in keys)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: f == null ? AppColors.muted : familyColor[f],
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${f == null ? '기타' : familyName[f]} ${m[f]}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }

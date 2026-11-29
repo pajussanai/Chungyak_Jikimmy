@@ -63,6 +63,56 @@ HousingCategory categoryOf(String? supplyType) {
   return HousingCategory.other;
 }
 
+/// 주택 계열(공급유형을 성격이 비슷한 것끼리 묶은 7개 계열). 색·필터·범례 단위.
+enum HousingFamily {
+  publicRent, // 영구·국민임대
+  happy, // 행복주택
+  purchaseJeonse, // 매입·전세
+  conversionPrivate, // 분양전환·민간
+  publicSale, // 공공분양
+  privateSale, // 민영분양
+  remainder, // 잔여세대(무순위·임의공급·재공급)
+}
+
+const familyTypes = {
+  HousingFamily.publicRent: [
+    'PERMANENT_RENT',
+    'NATIONAL_RENT',
+    'INTEGRATED_PUBLIC_RENT',
+  ],
+  HousingFamily.happy: ['HAPPY'],
+  HousingFamily.purchaseJeonse: ['PURCHASE_RENT', 'LONG_JEONSE', 'JEONSE_RENT'],
+  HousingFamily.conversionPrivate: [
+    'PUBLIC_RENT',
+    'PUBLIC_SUPPORT_PRIVATE_RENT',
+    'PRIVATE_RENT',
+  ],
+  HousingFamily.publicSale: ['PUBLIC_SALE', 'NEWLYWED_HOPE', 'PRE_SALE'],
+  HousingFamily.privateSale: [
+    'PRIVATE_SALE',
+    'OFFICETEL',
+    'URBAN_HOUSING',
+    'LODGING',
+  ],
+  HousingFamily.remainder: ['RANDOM', 'ARBITRARY_SUPPLY', 'RESUPPLY'],
+};
+
+/// 공급유형 → 계열(분류되지 않으면 null)
+HousingFamily? familyOf(String? supplyType) {
+  for (final e in familyTypes.entries) {
+    if (e.value.contains(supplyType)) return e.key;
+  }
+  return null;
+}
+
+HousingCategory categoryOfFamily(HousingFamily f) => switch (f) {
+  HousingFamily.publicRent ||
+  HousingFamily.happy ||
+  HousingFamily.purchaseJeonse ||
+  HousingFamily.conversionPrivate => HousingCategory.rental,
+  _ => HousingCategory.sale,
+};
+
 /// 통합 지역(공개 데이터에 같은 권역이 다른 표기로 들어 있는 경우): 고른 지역 → 함께 맞는 표기
 const regionAliases = {
   '전남광주통합특별시': ['광주', '전남'],

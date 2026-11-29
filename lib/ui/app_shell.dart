@@ -1,4 +1,4 @@
-// 전체 화면 구조: 캘린더 · 공고 탐색 · 즐겨찾기 · 설정.
+// 전체 화면 구조: 캘린더 · 공고 탐색 · 청약 조건 · 즐겨찾기 · 설정.
 // 모바일은 하단 내비게이션, 넓은 화면(900px 이상)은 왼쪽 내비게이션 레일. 각 화면 상태는 탭을 옮겨도 유지한다.
 import 'package:flutter/material.dart';
 
@@ -8,6 +8,7 @@ import 'announcement_list.dart';
 import 'calendar_page.dart';
 import 'common.dart';
 import 'favorites_page.dart';
+import 'guide_page.dart';
 import 'labels.dart';
 import 'settings_page.dart';
 import 'sources_page.dart';
@@ -28,6 +29,7 @@ class _AppShellState extends State<AppShell> {
   static const _tabs = [
     (Icons.calendar_month_outlined, Icons.calendar_month, '캘린더'),
     (Icons.search, Icons.search, '공고 탐색'),
+    (Icons.menu_book_outlined, Icons.menu_book, '청약 조건'),
     (Icons.star_outline_rounded, Icons.star_rounded, '즐겨찾기'),
     (Icons.tune_outlined, Icons.tune, '설정'),
   ];
@@ -52,9 +54,10 @@ class _AppShellState extends State<AppShell> {
       CalendarPage(
         app: widget.app,
         today: widget.today,
-        onManageFavorites: () => setState(() => tab = 2),
+        onManageFavorites: () => setState(() => tab = 3),
       ),
       AnnouncementList(app: widget.app, status: status),
+      GuidePage(app: widget.app),
       FavoritesPage(app: widget.app, onApplied: () => setState(() => tab = 0)),
       SettingsPage(app: widget.app, status: status, statusLoaded: statusLoaded),
     ];

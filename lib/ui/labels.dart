@@ -4,7 +4,15 @@ import 'package:flutter/material.dart';
 import '../data/filters.dart';
 
 export '../data/filters.dart'
-    show EventGroup, groupOf, HousingCategory, categoryOf;
+    show
+        EventGroup,
+        groupOf,
+        HousingCategory,
+        categoryOf,
+        HousingFamily,
+        familyOf,
+        familyTypes,
+        categoryOfFamily;
 
 class AppColors {
   // 디자인 토큰: 흰 배경 · 진한 차콜 글자 · 선명한 블루(주요 동작·선택). 대비는 흰 바탕 기준 WCAG AA(4.5:1) 이상.
@@ -65,14 +73,44 @@ const detailTypeName = {
   'OTHER': '기타',
 };
 
+/// 일정 종류 라벨 색: 주택 계열 색과 겹치지 않도록 모두 진한 중립색으로 통일하고, 아이콘과 글자로 구분한다.
 const groupColor = {
-  EventGroup.apply: Color(0xFF1D4ED8), // 블루: 청약 접수
-  EventGroup.announce: Color(0xFF6D28D9), // 퍼플: 당첨자 발표
-  EventGroup.docs: Color(0xFFC2410C), // 오렌지: 서류(5.2:1)
-  EventGroup.contract: Color(0xFF374151), // 진한 중립색: 계약
-  EventGroup.notice: Color(0xFF4B5563), // 회색: 모집공고
-  EventGroup.moveIn: Color(0xFF92400E), // 갈색: 입주 예정
+  EventGroup.apply: Color(0xFF1F2937),
+  EventGroup.announce: Color(0xFF1F2937),
+  EventGroup.docs: Color(0xFF1F2937),
+  EventGroup.contract: Color(0xFF1F2937),
+  EventGroup.notice: Color(0xFF4B5563),
+  EventGroup.moveIn: Color(0xFF4B5563),
   EventGroup.other: Color(0xFF4B5563),
+};
+
+/// 주택 계열 이름·색(흰 바탕 대비 4.5:1 이상)·옅은 배경
+const familyName = {
+  HousingFamily.publicRent: '영구·국민임대',
+  HousingFamily.happy: '행복주택',
+  HousingFamily.purchaseJeonse: '매입·전세',
+  HousingFamily.conversionPrivate: '분양전환·민간',
+  HousingFamily.publicSale: '공공분양',
+  HousingFamily.privateSale: '민영분양',
+  HousingFamily.remainder: '잔여세대',
+};
+const familyColor = {
+  HousingFamily.publicRent: Color(0xFF1D4ED8), // 블루
+  HousingFamily.happy: Color(0xFF0F766E), // 청록
+  HousingFamily.purchaseJeonse: Color(0xFF6D28D9), // 보라
+  HousingFamily.conversionPrivate: Color(0xFF475569), // 슬레이트
+  HousingFamily.publicSale: Color(0xFF15803D), // 그린
+  HousingFamily.privateSale: Color(0xFFB45309), // 앰버
+  HousingFamily.remainder: Color(0xFFBE123C), // 로즈
+};
+const familySoft = {
+  HousingFamily.publicRent: Color(0xFFEFF4FF),
+  HousingFamily.happy: Color(0xFFE6F5F3),
+  HousingFamily.purchaseJeonse: Color(0xFFF3EEFF),
+  HousingFamily.conversionPrivate: Color(0xFFF1F5F9),
+  HousingFamily.publicSale: Color(0xFFECF8F0),
+  HousingFamily.privateSale: Color(0xFFFEF3E2),
+  HousingFamily.remainder: Color(0xFFFFF0F3),
 };
 
 const groupIcon = {
