@@ -1,12 +1,16 @@
-// 통합 공고 목록: 달력과 같은 공고 데이터(list/active)를 출처·상태·검색어로 보여 준다.
+// 공고 탐색: 전체 공고(list/active)를 검색·필터로 찾는다. 캘린더의 즐겨찾기 필터와 따로 동작한다.
 // 일정이 아직 없는 공고(일정 미정)도 포함한다. 이력 공고(모집 종료 3개월 경과)는 아래에서 따로 펼쳐 본다.
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/app_state.dart';
+import '../data/filters.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import 'common.dart';
 import 'detail_sheet.dart';
 import 'event_list.dart' show Tag;
+import 'filter_sheet.dart';
 import 'labels.dart';
 
 const stateName = {
@@ -73,20 +77,19 @@ const applyTypeNames = {
 };
 
 class AnnouncementList extends StatefulWidget {
-  final CalendarRepository repo;
+  final AppState app;
   final DataStatus? status;
-  const AnnouncementList({super.key, required this.repo, this.status});
+  const AnnouncementList({super.key, required this.app, this.status});
 
   @override
   State<AnnouncementList> createState() => _AnnouncementListState();
 }
 
 class _AnnouncementListState extends State<AnnouncementList> {
-  late final Future<List<ListEntry>> _future = widget.repo.list('active');
-  String? source; // null = 전체
-  String? state; // null = 전체, displayState 값
+  CalendarRepository get repo => widget.app.repo;
+  late final Future<List<ListEntry>> _future = repo.list('active');
+  FilterSpec filter = FilterSpec.all; // 탐색 전용(캘린더 필터와 별개, 저장하지 않음)
   String query = '';
-  bool showHistory = false;
 
   static const _order = {
     'APPLYING': 0,
@@ -111,8 +114,7 @@ class _AnnouncementListState extends State<AnnouncementList> {
   }
 
   bool _match(ListEntry e) {
-    if (source != null && e.source != source) return false;
-    if (state != null && displayState(e) != state) return false;
+    if (!filter.matchesEntry(e, widget.app.today)) return false;
     if (query.isEmpty) return true;
     final q = query.toLowerCase();
     return [
@@ -121,6 +123,21 @@ class _AnnouncementListState extends State<AnnouncementList> {
       e.region ?? '',
     ].any((s) => s.toLowerCase().contains(q));
   }
+
+  Map<String, int> _counts(List<ListEntry> all, String? Function(ListEntry) k) {
+    final m = <String, int>{};
+    for (final e in all) {
+      final v = k(e);
+      if (v != null) m[v] = (m[v] ?? 0) + 1;
+    }
+    return m;
+  }
+
+  void _toggleStatus(String s) => setState(() {
+    final st = {...filter.statuses};
+    st.contains(s) ? st.remove(s) : st.add(s);
+    filter = filter.copyWith(statuses: st);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -140,54 +157,88 @@ class _AnnouncementListState extends State<AnnouncementList> {
         }
         final all = snap.data!;
         final rows = all.where(_match).toList()..sort(_cmp);
-        final counts = <String, int>{};
-        for (final e in all.where(
-          (e) => source == null || e.source == source,
-        )) {
-          counts[displayState(e)] = (counts[displayState(e)] ?? 0) + 1;
-        }
+        final present = _counts(all, (e) => e.supplyType).keys.toSet();
+        final active = filter != FilterSpec.all;
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 960),
             child: ListView(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
               children: [
                 TextField(
-                  decoration: InputDecoration(
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
                     hintText: '공고명·기관·지역 검색',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.line),
-                    ),
                   ),
                   onChanged: (v) => setState(() => query = v.trim()),
                 ),
-                const SizedBox(height: 8),
-                _Chips(
-                  options: {
-                    null: '전체 출처',
-                    for (final s in sourceName.keys) s: sourceName[s]!,
-                  },
-                  selected: source,
-                  onSelect: (v) => setState(() => source = v),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () async {
+                        final r = await showFilterSheet(
+                          context,
+                          initial: filter,
+                          mode: FilterMode.explore,
+                          regionCounts: _counts(
+                            all,
+                            (e) => e.region ?? '(미확인)',
+                          ),
+                          supplyCounts: _counts(all, (e) => e.supplyType),
+                          count: (f) => all
+                              .where((e) => f.matchesEntry(e, widget.app.today))
+                              .length,
+                        );
+                        if (r != null) setState(() => filter = r);
+                      },
+                      icon: const Icon(Icons.tune, size: 18),
+                      label: Text(active ? '필터 · 적용 중' : '필터'),
+                    ),
+                    for (final s in const [
+                      'APPLY_UPCOMING',
+                      'APPLYING',
+                      'CORRECTION',
+                    ])
+                      FilterChip(
+                        label: Text(statusOptionName[s]!),
+                        selected: filter.statuses.contains(s),
+                        onSelected: (_) => _toggleStatus(s),
+                      ),
+                    if (active)
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => filter = FilterSpec.all),
+                        child: const Text('필터 초기화'),
+                      ),
+                  ],
                 ),
-                _Chips(
-                  options: {
-                    null: '전체 ${counts.values.fold(0, (a, b) => a + b)}',
-                    for (final s in _order.keys)
-                      s: '${stateName[s]} ${counts[s] ?? 0}',
-                  },
-                  selected: state,
-                  onSelect: (v) => setState(() => state = v),
-                ),
+                if (active)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      [
+                        regionSummary(filter),
+                        housingSummary(filter, present),
+                        sourceSummary(filter),
+                        if (filter.statuses.isNotEmpty)
+                          filter.statuses
+                              .map((s) => statusOptionName[s]!)
+                              .join('·'),
+                      ].join('  ·  '),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                  ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                  padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
                   child: Text(
-                    '공고 ${rows.length}건 · 접수 중·진행 중·예정·일정 미정·종료 3개월 이내 공고',
+                    '공고 ${rows.length}건 / 전체 ${all.length}건 · 접수 중·진행 중·예정·일정 미정·종료 3개월 이내',
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.muted,
@@ -195,25 +246,28 @@ class _AnnouncementListState extends State<AnnouncementList> {
                   ),
                 ),
                 if (rows.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      '조건에 맞는 공고가 없어요.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.muted),
+                  EmptyNotice(
+                    icon: Icons.search_off,
+                    text: '조건에 맞는 공고가 없어요.',
+                    action: TextButton(
+                      onPressed: () => setState(() => filter = FilterSpec.all),
+                      child: const Text('필터 초기화'),
                     ),
                   ),
                 for (final e in rows)
                   AnnouncementCard(
                     entry: e,
+                    app: widget.app,
                     status: widget.status,
                     onOpen: () async {
-                      final s = await widget.repo.summaryOf(e);
-                      if (context.mounted) showDetail(context, widget.repo, s);
+                      final s = await repo.summaryOf(e);
+                      if (context.mounted) {
+                        showDetail(context, repo, s, app: widget.app);
+                      }
                     },
                   ),
                 const SizedBox(height: 8),
-                _HistorySection(repo: widget.repo, status: widget.status),
+                _HistorySection(app: widget.app, status: widget.status),
               ],
             ),
           ),
@@ -223,42 +277,15 @@ class _AnnouncementListState extends State<AnnouncementList> {
   }
 }
 
-class _Chips extends StatelessWidget {
-  final Map<String?, String> options;
-  final String? selected;
-  final ValueChanged<String?> onSelect;
-  const _Chips({
-    required this.options,
-    required this.selected,
-    required this.onSelect,
-  });
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
-    child: Wrap(
-      spacing: 6,
-      runSpacing: 4,
-      children: [
-        for (final MapEntry(:key, :value) in options.entries)
-          ChoiceChip(
-            label: Text(value, style: const TextStyle(fontSize: 12)),
-            selected: selected == key,
-            visualDensity: VisualDensity.compact,
-            selectedColor: AppColors.navySoft,
-            onSelected: (_) => onSelect(key),
-          ),
-      ],
-    ),
-  );
-}
-
 class AnnouncementCard extends StatelessWidget {
   final ListEntry entry;
+  final AppState? app; // 있으면 관심 공고 저장 버튼
   final DataStatus? status;
   final VoidCallback? onOpen; // null이면 상세 없음(이력)
   const AnnouncementCard({
     super.key,
     required this.entry,
+    this.app,
     this.status,
     this.onOpen,
   });
@@ -282,59 +309,71 @@ class AnnouncementCard extends StatelessWidget {
     final ds = displayState(e);
     final color = _stateColor[ds]!;
     final meta = [
-      e.organization,
-      e.region,
-      if (e.supplyType != null) supplyTypeName[e.supplyType] ?? e.supplyType,
+      e.region ?? '지역 미확인',
+      if (e.organization != null && e.organization != sourceName[e.source])
+        e.organization,
     ].whereType<String>().where((s) => s.isNotEmpty).join('  ·  ');
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: AppColors.line),
-      ),
+      margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(14),
         onTap: onOpen,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          padding: const EdgeInsets.fromLTRB(14, 10, 4, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Tag(stateName[ds]!, fg: Colors.white, bg: color),
-                  Tag(
-                    sourceName[e.source] ?? e.source,
-                    fg: AppColors.navy,
-                    bg: AppColors.navySoft,
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          Tag(stateName[ds]!, fg: Colors.white, bg: color),
+                          SupplyBadge(e.supplyType),
+                          sourceTag(e.source),
+                          if (e.isNew)
+                            const Tag(
+                              '신규',
+                              fg: Color(0xFF0F766E),
+                              bg: Color(0xFFE6F4F1),
+                            ),
+                          if (e.status == 'CORRECTION')
+                            const Tag(
+                              '정정',
+                              fg: AppColors.sunday,
+                              bg: Color(0xFFFDECEA),
+                            ),
+                          if (e.status == 'CANCELLED' ||
+                              e.status == 'CANCEL_SUSPECTED')
+                            Tag(
+                              statusName[e.status]!,
+                              fg: AppColors.sunday,
+                              bg: const Color(0xFFFDECEA),
+                            ),
+                          if (!e.onCalendar && e.state != 'ARCHIVED')
+                            const Tag(
+                              '달력 일정 없음',
+                              fg: AppColors.muted,
+                              bg: Color(0xFFF1F1F1),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                  if (e.isNew)
-                    const Tag(
-                      '신규',
-                      fg: Color(0xFF0F766E),
-                      bg: Color(0xFFE6F4F1),
-                    ),
-                  if (e.status == 'CORRECTION')
-                    const Tag(
-                      '정정',
-                      fg: AppColors.sunday,
-                      bg: Color(0xFFFDECEA),
-                    ),
-                  if (e.status == 'CANCELLED' || e.status == 'CANCEL_SUSPECTED')
-                    Tag(
-                      statusName[e.status]!,
-                      fg: AppColors.sunday,
-                      bg: const Color(0xFFFDECEA),
-                    ),
-                  if (!e.onCalendar && e.state != 'ARCHIVED')
-                    const Tag(
-                      '달력 일정 없음',
-                      fg: AppColors.muted,
-                      bg: Color(0xFFF1F1F1),
+                  if (app != null)
+                    BookmarkButton(
+                      app: app!,
+                      annKey: e.key,
+                      title: e.title,
+                      source: e.source,
+                      region: e.region,
+                      supplyType: e.supplyType,
+                      detailUrl: e.detailUrl,
                     ),
                 ],
               ),
@@ -406,9 +445,9 @@ class AnnouncementCard extends StatelessWidget {
 
 /// 이력 공고(모집 종료 후 3개월 경과): 펼칠 때 불러온다.
 class _HistorySection extends StatefulWidget {
-  final CalendarRepository repo;
+  final AppState app;
   final DataStatus? status;
-  const _HistorySection({required this.repo, this.status});
+  const _HistorySection({required this.app, this.status});
   @override
   State<_HistorySection> createState() => _HistorySectionState();
 }
@@ -431,7 +470,7 @@ class _HistorySectionState extends State<_HistorySection> {
         ),
         onExpansionChanged: (open) {
           if (open && _future == null) {
-            final f = widget.repo.list('history');
+            final f = widget.app.repo.list('history');
             setState(() {
               _future = f;
             });
@@ -464,11 +503,17 @@ class _HistorySectionState extends State<_HistorySection> {
                   for (final e in rows)
                     AnnouncementCard(
                       entry: e,
+                      app: widget.app,
                       status: widget.status,
                       onOpen: () async {
-                        final s = await widget.repo.summaryOf(e);
+                        final s = await widget.app.repo.summaryOf(e);
                         if (context.mounted) {
-                          showDetail(context, widget.repo, s);
+                          showDetail(
+                            context,
+                            widget.app.repo,
+                            s,
+                            app: widget.app,
+                          );
                         }
                       },
                     ),

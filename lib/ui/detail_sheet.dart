@@ -2,18 +2,21 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/app_state.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import 'common.dart' show BookmarkButton;
 import 'event_list.dart' show Tag;
 import 'labels.dart';
 
 Future<void> showDetail(
   BuildContext context,
   CalendarRepository repo,
-  AnnSummary ann,
-) {
+  AnnSummary ann, {
+  AppState? app,
+}) {
   final wide = MediaQuery.sizeOf(context).width >= 900;
-  final body = DetailView(repo: repo, ann: ann);
+  final body = DetailView(repo: repo, ann: ann, app: app);
   if (wide) {
     return showDialog(
       context: context,
@@ -41,7 +44,25 @@ Future<void> showDetail(
 class DetailView extends StatelessWidget {
   final CalendarRepository repo;
   final AnnSummary ann;
-  const DetailView({super.key, required this.repo, required this.ann});
+  final AppState? app; // 있으면 관심 공고 저장 버튼을 보여 준다
+  const DetailView({
+    super.key,
+    required this.repo,
+    required this.ann,
+    this.app,
+  });
+
+  Widget? _bookmark(String? detailUrl, String? region) => app == null
+      ? null
+      : BookmarkButton(
+          app: app!,
+          annKey: ann.key,
+          title: ann.title,
+          source: ann.source,
+          region: region ?? ann.region,
+          supplyType: ann.supplyType,
+          detailUrl: detailUrl,
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +74,11 @@ class DetailView extends StatelessWidget {
         }
         if (!snap.hasError && snap.data == null) {
           // 상세 파일이 없는 공고: 이력 전환된 공고면 이력의 최소 정보를 보여 준다
-          return HistoryView(repo: repo, ann: ann);
+          return HistoryView(
+            repo: repo,
+            ann: ann,
+            action: _bookmark(null, null),
+          );
         }
         if (snap.hasError) {
           // 상세를 못 불러와도 달력 요약은 보여 준다
@@ -74,6 +99,7 @@ class DetailView extends StatelessWidget {
           ..sort((a, b) => a.start.compareTo(b.start));
         return _Frame(
           title: d.title,
+          action: _bookmark(d.detailUrl, d.regionNormalized),
           children: [
             Wrap(
               spacing: 6,
@@ -180,7 +206,8 @@ class DetailView extends StatelessWidget {
 class _Frame extends StatelessWidget {
   final String title;
   final List<Widget> children;
-  const _Frame({required this.title, required this.children});
+  final Widget? action;
+  const _Frame({required this.title, required this.children, this.action});
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -199,6 +226,7 @@ class _Frame extends StatelessWidget {
                 ),
               ),
             ),
+            ?action,
             IconButton(
               tooltip: '닫기',
               onPressed: () => Navigator.of(context).pop(),
@@ -282,7 +310,13 @@ class _DetailEventRow extends StatelessWidget {
 class HistoryView extends StatelessWidget {
   final CalendarRepository repo;
   final AnnSummary ann;
-  const HistoryView({super.key, required this.repo, required this.ann});
+  final Widget? action;
+  const HistoryView({
+    super.key,
+    required this.repo,
+    required this.ann,
+    this.action,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +339,7 @@ class HistoryView extends StatelessWidget {
             s == null ? '—' : (e == null || e == s ? s : '$s ~ $e');
         return _Frame(
           title: h.title,
+          action: action,
           children: [
             Wrap(
               spacing: 6,

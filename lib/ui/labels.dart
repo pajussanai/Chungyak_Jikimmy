@@ -1,16 +1,29 @@
 // 표시용 이름·색. 종류 코드는 index.json legend와 같다.
 import 'package:flutter/material.dart';
 
+import '../data/filters.dart';
+
+export '../data/filters.dart'
+    show EventGroup, groupOf, HousingCategory, categoryOf;
+
 class AppColors {
-  static const navy = Color(0xFF1B2A4A);
-  static const navySoft = Color(0xFFE8ECF3);
-  static const ivory = Color(0xFFFBF9F4);
-  static const line = Color(0xFFE3DED3);
-  static const text = Color(0xFF1F2328);
-  static const muted = Color(0xFF6B6F76);
+  // 디자인 토큰: 딥 네이비(주색) · 부드러운 블루(보조) · 따뜻한 아이보리(배경) · 화이트(면)
+  static const navy = Color(0xFF1E3A5F); // Primary
+  static const navySoft = Color(0xFFE3ECF7); // Secondary(부드러운 블루)
+  static const ivory = Color(0xFFFAF8F4); // Background
+  static const surface = Colors.white;
+  static const line = Color(0xFFE6E1D8); // Border(연한 웜그레이)
+  static const text = Color(0xFF22262B); // Text Primary(차콜)
+  static const muted = Color(0xFF6B7078); // Text Secondary
+  static const success = Color(0xFF2F7D5B);
   static const sunday = Color(0xFFC0392B);
-  static const saturday = Color(0xFF2E5AAC);
+  static const saturday = Color(0xFF2F5FA8);
   static const warn = Color(0xFFB45309);
+  // 주택 대분류
+  static const rental = Color(0xFF2F6FB2); // 임대: 블루
+  static const rentalSoft = Color(0xFFE5EEF8);
+  static const sale = Color(0xFF2E7D5B); // 분양: 그린
+  static const saleSoft = Color(0xFFE3F1EA);
 }
 
 /// 일정 종류 코드 → 화면 이름
@@ -48,36 +61,67 @@ const detailTypeName = {
   'OTHER': '기타',
 };
 
-/// 일정 묶음(색 구분): 접수·발표·서류·계약·공고·입주
-enum EventGroup { apply, announce, docs, contract, notice, moveIn, other }
-
-EventGroup groupOf(String code) => switch (code) {
-  'A' || 'S' || 'R1' || 'R2' || 'R3' || 'G' => EventGroup.apply,
-  'W' || 'DT' => EventGroup.announce,
-  'D' => EventGroup.docs,
-  'C' || 'CS' => EventGroup.contract,
-  'N' => EventGroup.notice,
-  'MI' => EventGroup.moveIn,
-  _ => EventGroup.other,
-};
-
 const groupColor = {
-  EventGroup.apply: Color(0xFF1B2A4A), // 네이비: 접수
-  EventGroup.announce: Color(0xFF0F766E), // 청록: 발표
-  EventGroup.docs: Color(0xFFB45309), // 호박: 서류
-  EventGroup.contract: Color(0xFF6D28D9), // 보라: 계약
-  EventGroup.notice: Color(0xFF6B7280), // 회색: 공고
-  EventGroup.moveIn: Color(0xFF8B5E34), // 갈색: 입주
+  EventGroup.apply: Color(0xFF2F6FB2), // 블루: 청약 접수
+  EventGroup.announce: Color(0xFF6D4AAE), // 퍼플: 당첨자 발표
+  EventGroup.docs: Color(0xFFC2620E), // 오렌지: 서류
+  EventGroup.contract: Color(0xFF3D4550), // 진한 중립색: 계약
+  EventGroup.notice: Color(0xFF8A8F98), // 회색: 모집공고
+  EventGroup.moveIn: Color(0xFF8B5E34), // 갈색: 입주 예정
   EventGroup.other: Color(0xFF9CA3AF),
 };
 
+const groupIcon = {
+  EventGroup.apply: Icons.assignment_outlined,
+  EventGroup.announce: Icons.campaign_outlined,
+  EventGroup.docs: Icons.folder_open_outlined,
+  EventGroup.contract: Icons.draw_outlined,
+  EventGroup.notice: Icons.article_outlined,
+  EventGroup.moveIn: Icons.home_outlined,
+  EventGroup.other: Icons.more_horiz,
+};
+
+/// 주택 대분류 이름·색·아이콘(색만으로 구분하지 않도록 아이콘·글자를 함께 쓴다)
+const categoryName = {
+  HousingCategory.rental: '임대주택',
+  HousingCategory.sale: '분양주택',
+  HousingCategory.other: '기타',
+};
+const categoryColor = {
+  HousingCategory.rental: AppColors.rental,
+  HousingCategory.sale: AppColors.sale,
+  HousingCategory.other: AppColors.muted,
+};
+const categorySoft = {
+  HousingCategory.rental: AppColors.rentalSoft,
+  HousingCategory.sale: AppColors.saleSoft,
+  HousingCategory.other: Color(0xFFF1F1F1),
+};
+const categoryIcon = {
+  HousingCategory.rental: Icons.key_outlined,
+  HousingCategory.sale: Icons.apartment_outlined,
+  HousingCategory.other: Icons.home_work_outlined,
+};
+
+const statusOptionName = {
+  'APPLY_UPCOMING': '접수 예정',
+  'APPLYING': '접수 중',
+  'APPLY_CLOSED': '접수 종료',
+  'IN_PROGRESS': '모집 진행 중',
+  'FINISHED': '모집 종료',
+  'UNSCHEDULED': '일정 미정',
+  'CORRECTION': '정정공고',
+};
+
+/// 필터·범례 이름(표시 순서)
 const groupName = {
-  EventGroup.apply: '접수',
-  EventGroup.announce: '발표',
-  EventGroup.docs: '서류',
+  EventGroup.apply: '청약 접수',
+  EventGroup.announce: '당첨자 발표',
+  EventGroup.docs: '서류 제출',
   EventGroup.contract: '계약',
-  EventGroup.notice: '공고',
-  EventGroup.moveIn: '입주',
+  EventGroup.notice: '모집공고',
+  EventGroup.other: '기타',
+  EventGroup.moveIn: '입주 예정',
 };
 
 const sourceName = {

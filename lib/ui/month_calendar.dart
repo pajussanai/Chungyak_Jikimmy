@@ -1,15 +1,26 @@
-// 월간 달력(직접 구현). 일정이 있는 날짜에는 일정 묶음 색 점과 건수를 표시한다.
-// 월 단위 일정(입주 예정 등)은 특정 날짜에 표시하지 않는다.
+// 월간 달력(직접 구현). 날짜 칸에는 그날 일정이 있는 고유 공고 수와 임대·분양 표시만 둔다(일정 글자는 쌓지 않음).
+// 같은 공고의 1순위·2순위·특별공급 등 여러 일정은 공고 하나로 센다. 월 단위 일정(입주 예정)은 칸에 표시하지 않는다.
 import 'package:flutter/material.dart';
 
-import '../data/models.dart';
 import 'labels.dart';
+
+/// 날짜 칸 표시: 고유 공고 수와 주택 대분류
+class DayMark {
+  final int count;
+  final bool rental, sale, other;
+  const DayMark(
+    this.count, {
+    this.rental = false,
+    this.sale = false,
+    this.other = false,
+  });
+}
 
 class MonthCalendar extends StatelessWidget {
   final DateTime month; // 그 달 1일
   final DateTime selected;
   final DateTime today;
-  final MonthData? data;
+  final Map<int, DayMark> marks; // 일 → 표시
   final ValueChanged<DateTime> onSelect;
 
   const MonthCalendar({
@@ -17,7 +28,7 @@ class MonthCalendar extends StatelessWidget {
     required this.month,
     required this.selected,
     required this.today,
-    required this.data,
+    required this.marks,
     required this.onSelect,
   });
 
@@ -60,7 +71,7 @@ class MonthCalendar extends StatelessWidget {
                   child: () {
                     final day = r * 7 + c - lead + 1;
                     if (day < 1 || day > daysInMonth) {
-                      return const SizedBox(height: 64);
+                      return const SizedBox(height: 60);
                     }
                     return _DayCell(
                       date: DateTime(month.year, month.month, day),
@@ -73,12 +84,12 @@ class MonthCalendar extends StatelessWidget {
                           selected.year == month.year &&
                           selected.month == month.month &&
                           selected.day == day,
-                      // 시작·마감·하루 일정만 표시(기간 중간 날짜는 표시하지 않음)
-                      events:
-                          data?.keyEventsOn(
-                            ymdOf(DateTime(month.year, month.month, day)),
-                          ) ??
-                          const [],
+                      isPast: DateTime(
+                        month.year,
+                        month.month,
+                        day,
+                      ).isBefore(today),
+                      mark: marks[day],
                       onTap: onSelect,
                     );
                   }(),
@@ -93,8 +104,8 @@ class MonthCalendar extends StatelessWidget {
 class _DayCell extends StatelessWidget {
   final DateTime date;
   final int weekdayIndex;
-  final bool isToday, isSelected;
-  final List<CalEvent> events;
+  final bool isToday, isSelected, isPast;
+  final DayMark? mark;
   final ValueChanged<DateTime> onTap;
 
   const _DayCell({
@@ -102,85 +113,97 @@ class _DayCell extends StatelessWidget {
     required this.weekdayIndex,
     required this.isToday,
     required this.isSelected,
-    required this.events,
+    required this.isPast,
+    this.mark,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final groups = <EventGroup>{
-      for (final e in events) groupOf(e.type),
-    }.toList()..sort((a, b) => a.index.compareTo(b.index));
+    final m = mark;
+    final has = m != null && m.count > 0;
     final dayColor = isSelected
         ? Colors.white
         : weekdayIndex == 0
         ? AppColors.sunday
         : (weekdayIndex == 6 ? AppColors.saturday : AppColors.text);
+    Widget dot(Color c) => Container(
+      width: 7,
+      height: 7,
+      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+      decoration: BoxDecoration(
+        color: isSelected ? Colors.white : c,
+        shape: BoxShape.circle,
+      ),
+    );
+    final kinds = [
+      if (m?.rental ?? false) '임대',
+      if (m?.sale ?? false) '분양',
+      if (m?.other ?? false) '기타',
+    ].join('·');
     return Semantics(
       button: true,
+      selected: isSelected,
       label:
-          '${date.month}월 ${date.day}일, 일정 ${events.length}건${isToday ? ', 오늘' : ''}',
+          '${date.month}월 ${date.day}일${has ? ', 공고 ${m.count}건($kinds)' : ', 공고 없음'}${isToday ? ', 오늘' : ''}',
       child: InkWell(
+        borderRadius: BorderRadius.circular(10),
         onTap: () => onTap(date),
-        child: Container(
-          height: 64,
-          margin: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? AppColors.navy
-                : (events.isNotEmpty ? Colors.white : Colors.transparent),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isToday
+        child: Opacity(
+          opacity: isPast && !isSelected && !isToday ? 0.55 : 1,
+          child: Container(
+            height: 60,
+            margin: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: isSelected
                   ? AppColors.navy
-                  : (events.isNotEmpty ? AppColors.line : Colors.transparent),
-              width: isToday ? 2 : 1,
+                  : (has ? AppColors.surface : Colors.transparent),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isToday
+                    ? AppColors.navy
+                    : (has ? AppColors.line : Colors.transparent),
+                width: isToday ? 2 : 1,
+              ),
             ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-          // 좁은 화면(휴대폰)에서도 칸을 넘치지 않도록 내용 전체를 칸 크기에 맞춰 줄인다
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.topCenter,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  '${date.day}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
-                    color: dayColor,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                if (events.isNotEmpty) ...[
-                  Wrap(
-                    spacing: 3,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      for (final g in groups.take(4))
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: isSelected ? Colors.white : groupColor[g],
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+            // 좁은 화면(휴대폰)에서도 칸을 넘치지 않도록 내용 전체를 칸 크기에 맞춰 줄인다
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text(
-                    '${events.length}',
+                    '${date.day}',
                     style: TextStyle(
-                      fontSize: 11,
-                      color: isSelected ? Colors.white70 : AppColors.muted,
+                      fontSize: 14,
+                      fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
+                      color: dayColor,
                     ),
                   ),
+                  const SizedBox(height: 5),
+                  if (has) ...[
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (m.rental) dot(AppColors.rental),
+                        if (m.sale) dot(AppColors.sale),
+                        if (m.other) dot(AppColors.muted),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${m.count}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: isSelected ? Colors.white : AppColors.navy,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
