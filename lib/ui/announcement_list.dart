@@ -13,27 +13,6 @@ import 'event_list.dart' show Tag;
 import 'filter_sheet.dart';
 import 'labels.dart';
 
-const stateName = {
-  'APPLYING': '접수 중',
-  'UPCOMING': '예정',
-  'OPEN': '진행 중',
-  'UNSCHEDULED': '일정 미정',
-  'CLOSED': '종료',
-  'ARCHIVED': '이력',
-};
-
-/// 화면용 상태: 접수 기간이 오늘(데이터 기준일)에 걸치면 '접수 중'
-String displayState(ListEntry e) => e.applying ? 'APPLYING' : e.state;
-
-const _stateColor = {
-  'APPLYING': Color(0xFF1B2A4A),
-  'UPCOMING': Color(0xFF0F766E),
-  'OPEN': Color(0xFF2E5AAC),
-  'UNSCHEDULED': Color(0xFFB45309),
-  'CLOSED': Color(0xFF6B6F76),
-  'ARCHIVED': Color(0xFF6B6F76),
-};
-
 String _md(String d) {
   if (d.length == 7) {
     return '${d.substring(0, 4)}.${int.parse(d.substring(5))}월';
@@ -307,16 +286,16 @@ class AnnouncementCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = entry;
     final ds = displayState(e);
-    final color = _stateColor[ds]!;
     final meta = [
       e.region ?? '지역 미확인',
       if (e.organization != null && e.organization != sourceName[e.source])
         e.organization,
+      '출처 ${sourceName[e.source] ?? e.source}',
     ].whereType<String>().where((s) => s.isNotEmpty).join('  ·  ');
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         onTap: onOpen,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 4, 8),
@@ -333,33 +312,27 @@ class AnnouncementCard extends StatelessWidget {
                         spacing: 6,
                         runSpacing: 4,
                         children: [
-                          Tag(stateName[ds]!, fg: Colors.white, bg: color),
+                          stateTag(ds),
                           SupplyBadge(e.supplyType),
-                          sourceTag(e.source),
                           if (e.isNew)
                             const Tag(
                               '신규',
-                              fg: Color(0xFF0F766E),
-                              bg: Color(0xFFE6F4F1),
+                              fg: Color(0xFF15803D),
+                              bg: Color(0xFFDCFCE7),
                             ),
-                          if (e.status == 'CORRECTION')
-                            const Tag(
-                              '정정',
-                              fg: AppColors.sunday,
-                              bg: Color(0xFFFDECEA),
-                            ),
+                          if (e.status == 'CORRECTION') correctionTag,
                           if (e.status == 'CANCELLED' ||
                               e.status == 'CANCEL_SUSPECTED')
                             Tag(
                               statusName[e.status]!,
                               fg: AppColors.sunday,
-                              bg: const Color(0xFFFDECEA),
+                              bg: const Color(0xFFFEE2E2),
                             ),
                           if (!e.onCalendar && e.state != 'ARCHIVED')
                             const Tag(
                               '달력 일정 없음',
-                              fg: AppColors.muted,
-                              bg: Color(0xFFF1F1F1),
+                              fg: Color(0xFF374151),
+                              bg: Color(0xFFF3F4F6),
                             ),
                         ],
                       ),
@@ -381,8 +354,8 @@ class AnnouncementCard extends StatelessWidget {
               Text(
                 e.title,
                 style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
                   color: AppColors.text,
                   height: 1.35,
                 ),
@@ -403,10 +376,10 @@ class AnnouncementCard extends StatelessWidget {
                         if (e.lastDate != null) '마지막 일정 ${_md(e.lastDate!)}',
                       ].join('  ·  ')
                     : scheduleText(e),
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: color,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
                 ),
               ),
               Row(

@@ -7,23 +7,27 @@ export '../data/filters.dart'
     show EventGroup, groupOf, HousingCategory, categoryOf;
 
 class AppColors {
-  // 디자인 토큰: 딥 네이비(주색) · 부드러운 블루(보조) · 따뜻한 아이보리(배경) · 화이트(면)
-  static const navy = Color(0xFF1E3A5F); // Primary
-  static const navySoft = Color(0xFFE3ECF7); // Secondary(부드러운 블루)
-  static const ivory = Color(0xFFFAF8F4); // Background
+  // 디자인 토큰: 흰 배경 · 진한 차콜 글자 · 선명한 블루(주요 동작·선택). 대비는 흰 바탕 기준 WCAG AA(4.5:1) 이상.
+  static const navy = Color(
+    0xFF1D4ED8,
+  ); // Primary 블루(흰 바탕 대비 6.7:1, 흰 글자도 6.7:1)
+  static const navySoft = Color(
+    0xFFEAF0FD,
+  ); // 선택 배경(옅은 블루, 글자는 Primary 이상으로 진하게)
+  static const ivory = Colors.white; // 기본 배경(순백)
   static const surface = Colors.white;
-  static const line = Color(0xFFE6E1D8); // Border(연한 웜그레이)
-  static const text = Color(0xFF22262B); // Text Primary(차콜)
-  static const muted = Color(0xFF6B7078); // Text Secondary
-  static const success = Color(0xFF2F7D5B);
-  static const sunday = Color(0xFFC0392B);
-  static const saturday = Color(0xFF2F5FA8);
+  static const line = Color(0xFFE5E7EB); // 구분선(밝은 중립 회색)
+  static const text = Color(0xFF111827); // 기본 글자(진한 차콜)
+  static const muted = Color(0xFF4B5563); // 보조 글자(중간 회색, 7.6:1)
+  static const success = Color(0xFF15803D);
+  static const sunday = Color(0xFFB91C1C);
+  static const saturday = Color(0xFF1D4ED8);
   static const warn = Color(0xFFB45309);
   // 주택 대분류
-  static const rental = Color(0xFF2F6FB2); // 임대: 블루
-  static const rentalSoft = Color(0xFFE5EEF8);
-  static const sale = Color(0xFF2E7D5B); // 분양: 그린
-  static const saleSoft = Color(0xFFE3F1EA);
+  static const rental = Color(0xFF1D4ED8); // 임대: 블루
+  static const rentalSoft = Color(0xFFEFF4FF);
+  static const sale = Color(0xFF15803D); // 분양: 그린(5.0:1)
+  static const saleSoft = Color(0xFFECF8F0);
 }
 
 /// 일정 종류 코드 → 화면 이름
@@ -62,13 +66,13 @@ const detailTypeName = {
 };
 
 const groupColor = {
-  EventGroup.apply: Color(0xFF2F6FB2), // 블루: 청약 접수
-  EventGroup.announce: Color(0xFF6D4AAE), // 퍼플: 당첨자 발표
-  EventGroup.docs: Color(0xFFC2620E), // 오렌지: 서류
-  EventGroup.contract: Color(0xFF3D4550), // 진한 중립색: 계약
-  EventGroup.notice: Color(0xFF8A8F98), // 회색: 모집공고
-  EventGroup.moveIn: Color(0xFF8B5E34), // 갈색: 입주 예정
-  EventGroup.other: Color(0xFF9CA3AF),
+  EventGroup.apply: Color(0xFF1D4ED8), // 블루: 청약 접수
+  EventGroup.announce: Color(0xFF6D28D9), // 퍼플: 당첨자 발표
+  EventGroup.docs: Color(0xFFC2410C), // 오렌지: 서류(5.2:1)
+  EventGroup.contract: Color(0xFF374151), // 진한 중립색: 계약
+  EventGroup.notice: Color(0xFF4B5563), // 회색: 모집공고
+  EventGroup.moveIn: Color(0xFF92400E), // 갈색: 입주 예정
+  EventGroup.other: Color(0xFF4B5563),
 };
 
 const groupIcon = {

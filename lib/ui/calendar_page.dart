@@ -328,8 +328,9 @@ class _FilterHeader extends StatelessWidget {
     Widget chip(IconData icon, String text) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.navySoft,
-        borderRadius: BorderRadius.circular(20),
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFD1D5DB)),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -341,15 +342,19 @@ class _FilterHeader extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.navy,
+              color: AppColors.text,
             ),
           ),
         ],
       ),
     );
-    return Card(
+    // 카드로 감싸지 않고 아래 구분선만 둔다(정보가 먼저 보이게)
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.line)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 6, 12),
+        padding: const EdgeInsets.fromLTRB(2, 4, 0, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

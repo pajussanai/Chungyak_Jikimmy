@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/app_state.dart';
 import '../data/filters.dart';
 import '../data/models.dart';
-import 'announcement_list.dart' show stateName, displayState;
 import 'common.dart';
 import 'detail_sheet.dart';
 import 'event_list.dart' show Tag;
@@ -221,7 +220,7 @@ class _FilterCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         side: BorderSide(
           color: active ? AppColors.navy : AppColors.line,
           width: active ? 1.5 : 1,
@@ -329,7 +328,7 @@ class _BookmarkCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         onTap: () => _open(context, e),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 4, 6),
@@ -347,16 +346,12 @@ class _BookmarkCard extends StatelessWidget {
                         runSpacing: 4,
                         children: [
                           if (e != null)
-                            Tag(
-                              stateName[displayState(e)]!,
-                              fg: Colors.white,
-                              bg: AppColors.navy,
-                            )
+                            stateTag(displayState(e))
                           else
                             const Tag(
                               '목록에 없음',
-                              fg: AppColors.muted,
-                              bg: Color(0xFFF1F1F1),
+                              fg: Color(0xFF374151),
+                              bg: Color(0xFFF3F4F6),
                             ),
                           SupplyBadge(e?.supplyType ?? b.supplyType),
                           sourceTag(b.source),

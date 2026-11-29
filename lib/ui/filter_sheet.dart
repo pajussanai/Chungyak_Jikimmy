@@ -30,7 +30,7 @@ Future<FilterSpec?> showFilterSheet(
         alignment: Alignment.centerRight,
         insetPadding: const EdgeInsets.fromLTRB(24, 16, 16, 16),
         backgroundColor: AppColors.ivory,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: SizedBox(width: 460, child: body),
       ),
     );
@@ -41,7 +41,7 @@ Future<FilterSpec?> showFilterSheet(
     backgroundColor: AppColors.ivory,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
     builder: (_) => FractionallySizedBox(heightFactor: 0.9, child: body),
   );
@@ -259,7 +259,12 @@ class _FilterPanelState extends State<_FilterPanel> {
                                 '${supplyTypeName[t] ?? t} ${widget.supplyCounts[t]}',
                               ),
                               selected: f.supplyTypes.contains(t),
-                              selectedColor: categorySoft[c],
+                              selectedColor: categoryColor[c],
+                              side: BorderSide(
+                                color: f.supplyTypes.contains(t)
+                                    ? categoryColor[c]!
+                                    : const Color(0xFFD1D5DB),
+                              ),
                               onSelected: (_) => _toggleType(t),
                             ),
                         ],
@@ -312,10 +317,18 @@ class _FilterPanelState extends State<_FilterPanel> {
                           avatar: Icon(
                             groupIcon[g],
                             size: 16,
-                            color: groupColor[g],
+                            color: f.groups.contains(g)
+                                ? Colors.white
+                                : groupColor[g],
                           ),
                           label: Text(groupName[g]!),
                           selected: f.groups.contains(g),
+                          selectedColor: groupColor[g],
+                          side: BorderSide(
+                            color: f.groups.contains(g)
+                                ? groupColor[g]!
+                                : const Color(0xFFD1D5DB),
+                          ),
                           showCheckmark: false,
                           onSelected: (_) => setState(
                             () => f = f.copyWith(groups: _toggled(f.groups, g)),
@@ -457,7 +470,7 @@ class _CategoryChip extends StatelessWidget {
     avatar: Icon(
       categoryIcon[category],
       size: 16,
-      color: categoryColor[category],
+      color: state != null ? Colors.white : categoryColor[category],
     ),
     showCheckmark: false,
     label: Text(
@@ -466,7 +479,10 @@ class _CategoryChip extends StatelessWidget {
           : categoryName[category]!,
     ),
     selected: state != null,
-    selectedColor: categorySoft[category],
+    selectedColor: categoryColor[category],
+    side: BorderSide(
+      color: state != null ? categoryColor[category]! : const Color(0xFFD1D5DB),
+    ),
     onSelected: (_) => onTap(),
   );
 }

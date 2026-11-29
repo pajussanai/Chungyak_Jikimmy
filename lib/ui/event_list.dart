@@ -229,13 +229,14 @@ class AnnouncementDayCard extends StatelessWidget {
             : '접수 ${shortDate(entry.applyStart!)} ~ ${shortDate(entry.applyEnd!)}',
       if (winner.isNotEmpty) '발표 ${shortDate(winner.last)}',
     ];
+    final ds = entry == null ? null : displayState(entry);
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         onTap: onOpen,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 4, 8),
+          padding: const EdgeInsets.fromLTRB(14, 10, 4, 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -244,25 +245,15 @@ class AnnouncementDayCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 4),
+                      padding: const EdgeInsets.only(top: 6),
                       child: Wrap(
                         spacing: 6,
                         runSpacing: 4,
                         children: [
+                          if (ds != null) stateTag(ds),
                           SupplyBadge(ann.supplyType),
-                          sourceTag(ann.source),
-                          if (ann.status == 'CORRECTION')
-                            const Tag(
-                              '정정',
-                              fg: AppColors.sunday,
-                              bg: Color(0xFFFDECEA),
-                            ),
-                          if (ann.status == 'CANCELLED')
-                            const Tag(
-                              '취소',
-                              fg: AppColors.sunday,
-                              bg: Color(0xFFFDECEA),
-                            ),
+                          if (ann.status == 'CORRECTION') correctionTag,
+                          if (ann.status == 'CANCELLED') cancelTag,
                         ],
                       ),
                     ),
@@ -278,55 +269,77 @@ class AnnouncementDayCard extends StatelessWidget {
                   ),
                 ],
               ),
+              // 1) 공고명: 가장 굵고 진하게
               Padding(
-                padding: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.only(right: 10, top: 2),
                 child: Text(
                   ann.title,
                   style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.text,
                     height: 1.35,
                   ),
                 ),
               ),
               const SizedBox(height: 4),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.place_outlined,
-                    size: 14,
-                    color: AppColors.muted,
-                  ),
-                  const SizedBox(width: 2),
-                  Flexible(
-                    child: Text(
-                      [
-                        region ?? '지역 미확인',
-                        if (entry?.organization != null &&
-                            entry!.organization != sourceName[ann.source])
-                          entry.organization!,
-                      ].join('  ·  '),
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.muted,
+              // 2) 지역 · 기관 · 출처(작은 보조 정보)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      const WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Icon(
+                          Icons.place_outlined,
+                          size: 15,
+                          color: AppColors.muted,
+                        ),
                       ),
-                    ),
+                      TextSpan(
+                        text: ' ${region ?? '지역 미확인'}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                      if (entry?.organization != null &&
+                          entry!.organization != sourceName[ann.source])
+                        TextSpan(text: '  ·  ${entry.organization!}'),
+                      TextSpan(
+                        text: '  ·  출처 ${sourceName[ann.source] ?? ann.source}',
+                      ),
+                    ],
                   ),
-                ],
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
+              // 3) 그날 일정: 종류 라벨(색) + 날짜(진하게)
               for (final e in events) _EventLine(event: e, ymd: ymd),
+              // 4) 주요 날짜
               if (keyDates.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(
-                  keyDates.join('  ·  '),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.navy,
-                  ),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.event_outlined,
+                      size: 16,
+                      color: AppColors.text,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        keyDates.join('   ·   '),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.text,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
               Row(
@@ -356,6 +369,7 @@ class AnnouncementDayCard extends StatelessWidget {
   }
 }
 
+/// 일정 한 줄: 색이 있는 종류 라벨(흰 글자) + 진한 날짜 + 세부(단지·순위 지역)
 class _EventLine extends StatelessWidget {
   final CalEvent event;
   final String ymd;
@@ -365,45 +379,70 @@ class _EventLine extends StatelessWidget {
     final g = groupOf(event.type);
     final role = event.isMonthPrecision ? null : event.roleOn(ymd);
     final label = roleLabel(event, role);
-    final sub = event.subType.isEmpty || event.type == 'O'
-        ? ''
-        : ' · ${event.subType}';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4, right: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.only(bottom: 6, right: 10),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 2,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Icon(groupIcon[g], size: 16, color: groupColor[g]),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '$label$sub',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: groupColor[g],
-                    ),
-                  ),
-                  TextSpan(
-                    text: '  ${periodText(event)}',
-                    style: const TextStyle(color: AppColors.muted),
-                  ),
-                  if (event.unverified)
-                    const TextSpan(
-                      text: '  · 원문 미확인',
-                      style: TextStyle(color: AppColors.warn),
-                    ),
-                ],
-              ),
-              style: const TextStyle(fontSize: 13, height: 1.35),
+          EventLabel(group: g, text: label),
+          Text(
+            periodText(event),
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.text,
             ),
           ),
+          if (event.subType.isNotEmpty && event.type != 'O')
+            Text(
+              event.subType,
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+            ),
+          if (event.unverified)
+            const Text(
+              '원문 미확인',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.warn,
+              ),
+            ),
         ],
       ),
     );
   }
+}
+
+/// 일정 종류 라벨: 묶음 색 바탕 + 흰 글자 + 아이콘(색만으로 구분하지 않음)
+class EventLabel extends StatelessWidget {
+  final EventGroup group;
+  final String text;
+  const EventLabel({super.key, required this.group, required this.text});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(5, 2, 7, 2),
+    decoration: BoxDecoration(
+      color: groupColor[group],
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(groupIcon[group], size: 13, color: Colors.white),
+        const SizedBox(width: 3),
+        Text(
+          text,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class Tag extends StatelessWidget {
@@ -415,7 +454,7 @@ class Tag extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(
       color: bg,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(4),
     ),
     child: Text(
       text,

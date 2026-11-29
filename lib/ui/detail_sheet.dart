@@ -35,7 +35,7 @@ Future<void> showDetail(
     isScrollControlled: true,
     backgroundColor: AppColors.ivory,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
     builder: (_) => FractionallySizedBox(heightFactor: 0.9, child: body),
   );

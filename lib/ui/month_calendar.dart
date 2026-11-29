@@ -122,19 +122,19 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = mark;
     final has = m != null && m.count > 0;
-    final dayColor = isSelected
+    // 날짜 숫자: 오늘은 블루 원 안의 흰 숫자, 지난 날짜는 회색(흐리게 하지 않고 색만 낮춤)
+    final dayColor = isToday
         ? Colors.white
+        : isPast
+        ? const Color(0xFF6B7280)
         : weekdayIndex == 0
         ? AppColors.sunday
         : (weekdayIndex == 6 ? AppColors.saturday : AppColors.text);
     Widget dot(Color c) => Container(
-      width: 7,
-      height: 7,
+      width: 8,
+      height: 8,
       margin: const EdgeInsets.symmetric(horizontal: 1.5),
-      decoration: BoxDecoration(
-        color: isSelected ? Colors.white : c,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
     );
     final kinds = [
       if (m?.rental ?? false) '임대',
@@ -147,63 +147,71 @@ class _DayCell extends StatelessWidget {
       label:
           '${date.month}월 ${date.day}일${has ? ', 공고 ${m.count}건($kinds)' : ', 공고 없음'}${isToday ? ', 오늘' : ''}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(6),
         onTap: () => onTap(date),
-        child: Opacity(
-          opacity: isPast && !isSelected && !isToday ? 0.55 : 1,
-          child: Container(
-            height: 60,
-            margin: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
+        child: Container(
+          height: 62,
+          margin: const EdgeInsets.all(1.5),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.navySoft : Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
               color: isSelected
                   ? AppColors.navy
-                  : (has ? AppColors.surface : Colors.transparent),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: isToday
-                    ? AppColors.navy
-                    : (has ? AppColors.line : Colors.transparent),
-                width: isToday ? 2 : 1,
-              ),
+                  : (has ? AppColors.line : Colors.transparent),
+              width: isSelected ? 2 : 1,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-            // 좁은 화면(휴대폰)에서도 칸을 넘치지 않도록 내용 전체를 칸 크기에 맞춰 줄인다
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topCenter,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+          // 좁은 화면(휴대폰)에서도 칸을 넘치지 않도록 내용 전체를 칸 크기에 맞춰 줄인다
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: isToday
+                      ? const BoxDecoration(
+                          color: AppColors.navy,
+                          shape: BoxShape.circle,
+                        )
+                      : null,
+                  child: Text(
                     '${date.day}',
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
+                      fontSize: 15,
+                      fontWeight: isToday || isSelected
+                          ? FontWeight.w800
+                          : FontWeight.w600,
                       color: dayColor,
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  if (has) ...[
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (m.rental) dot(AppColors.rental),
-                        if (m.sale) dot(AppColors.sale),
-                        if (m.other) dot(AppColors.muted),
-                      ],
+                ),
+                const SizedBox(height: 3),
+                if (has) ...[
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (m.rental) dot(AppColors.rental),
+                      if (m.sale) dot(AppColors.sale),
+                      if (m.other) dot(AppColors.muted),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${m.count}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: isPast ? const Color(0xFF4B5563) : AppColors.text,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${m.count}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: isSelected ? Colors.white : AppColors.navy,
-                      ),
-                    ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/app_state.dart';
+import '../data/models.dart';
 import 'event_list.dart' show Tag;
 import 'labels.dart';
 
@@ -18,7 +19,7 @@ class AppTitle extends StatelessWidget {
         height: 32,
         decoration: BoxDecoration(
           color: AppColors.navy,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: const Icon(
           Icons.home_work_outlined,
@@ -93,11 +94,40 @@ class SupplyBadge extends StatelessWidget {
   }
 }
 
+/// 출처: 작은 보조 정보(중립 회색 라벨)
 Tag sourceTag(String source) => Tag(
   sourceName[source] ?? source,
-  fg: AppColors.navy,
-  bg: AppColors.navySoft,
+  fg: const Color(0xFF374151),
+  bg: const Color(0xFFF3F4F6),
 );
+
+/// 공고 상태(화면용): 접수 기간이 오늘(데이터 기준일)에 걸치면 '접수 중'
+const stateName = {
+  'APPLYING': '접수 중',
+  'UPCOMING': '예정',
+  'OPEN': '진행 중',
+  'UNSCHEDULED': '일정 미정',
+  'CLOSED': '종료',
+  'ARCHIVED': '이력',
+};
+String displayState(ListEntry e) => e.applying ? 'APPLYING' : e.state;
+
+/// 상태 라벨 색(글자, 배경): 접수 중만 진한 블루 바탕으로 가장 눈에 띄게, 나머지는 의미별 절제된 색
+const stateStyle = {
+  'APPLYING': (Colors.white, AppColors.navy),
+  'UPCOMING': (AppColors.navy, AppColors.navySoft),
+  'OPEN': (Colors.white, Color(0xFF374151)),
+  'UNSCHEDULED': (Color(0xFF9A3412), Color(0xFFFFEDD5)),
+  'CLOSED': (Color(0xFF374151), Color(0xFFF3F4F6)),
+  'ARCHIVED': (Color(0xFF374151), Color(0xFFF3F4F6)),
+};
+
+Tag stateTag(String ds) =>
+    Tag(stateName[ds]!, fg: stateStyle[ds]!.$1, bg: stateStyle[ds]!.$2);
+
+/// 정정·취소 라벨
+const correctionTag = Tag('정정', fg: Color(0xFFB91C1C), bg: Color(0xFFFEE2E2));
+const cancelTag = Tag('취소', fg: Color(0xFFB91C1C), bg: Color(0xFFFEE2E2));
 
 /// 관심 공고 저장 버튼(북마크)
 class BookmarkButton extends StatelessWidget {

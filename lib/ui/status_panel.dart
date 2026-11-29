@@ -40,7 +40,7 @@ class StatusPanel extends StatelessWidget {
       margin: EdgeInsets.zero,
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         side: const BorderSide(color: AppColors.line),
       ),
       child: Theme(
@@ -50,7 +50,7 @@ class StatusPanel extends StatelessWidget {
           childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
           leading: Icon(
             ok ? Icons.check_circle_outline : Icons.warning_amber_rounded,
-            color: ok ? groupColor[EventGroup.announce] : AppColors.warn,
+            color: ok ? AppColors.success : AppColors.warn,
             size: 20,
           ),
           title: Text(
@@ -92,7 +92,7 @@ class StatusPanel extends StatelessWidget {
                         _ => src.result,
                       },
                       fg: src.result == 'SUCCESS'
-                          ? groupColor[EventGroup.announce]!
+                          ? AppColors.success
                           : AppColors.warn,
                       bg: src.result == 'SUCCESS'
                           ? const Color(0xFFE6F4F1)
