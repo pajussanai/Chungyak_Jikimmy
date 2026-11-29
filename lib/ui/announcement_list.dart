@@ -21,7 +21,8 @@ String _md(String d) {
 }
 
 /// 신청 기간 또는 주요 일정 한 줄
-String scheduleText(ListEntry e) {
+String scheduleText(ListEntry e, String today) {
+  final applying = displayState(e, today) == 'APPLYING';
   if (e.state == 'UNSCHEDULED') return '일정 미정 · 일정이 발표되면 갱신됩니다';
   final parts = <String>[];
   if (e.applyStart != null) {
@@ -32,7 +33,7 @@ String scheduleText(ListEntry e) {
     );
   }
   final n = e.next;
-  if (n != null && !(e.applying && applyTypeNames.contains(n['type']))) {
+  if (n != null && !(applying && applyTypeNames.contains(n['type']))) {
     final name =
         n['label'] ??
         (n['type'] == 'OTHER' && n['subType'] != null
@@ -72,14 +73,19 @@ class _AnnouncementListState extends State<AnnouncementList> {
 
   static const _order = {
     'APPLYING': 0,
-    'OPEN': 1,
+    'APPLY_UPCOMING': 1,
     'UPCOMING': 2,
-    'UNSCHEDULED': 3,
-    'CLOSED': 4,
+    'APPLY_CLOSED': 3,
+    'OPEN': 4,
+    'UNSCHEDULED': 5,
+    'CLOSED': 6,
   };
 
   int _cmp(ListEntry a, ListEntry b) {
-    final s = _order[displayState(a)]!.compareTo(_order[displayState(b)]!);
+    final t = widget.app.today;
+    final s = (_order[displayState(a, t)] ?? 9).compareTo(
+      _order[displayState(b, t)] ?? 9,
+    );
     if (s != 0) return s;
     if (a.isNew != b.isNew) return a.isNew ? -1 : 1;
     // 종료는 최근 종료 순, 나머지는 다음 일정이 이른 순
@@ -285,7 +291,8 @@ class AnnouncementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = entry;
-    final ds = displayState(e);
+    final today = app?.today ?? ymdOf(DateTime.now());
+    final ds = displayState(e, today);
     final meta = [
       e.region ?? '지역 미확인',
       if (e.organization != null && e.organization != sourceName[e.source])
@@ -370,7 +377,7 @@ class AnnouncementCard extends StatelessWidget {
                           '신청 ${_md(e.applyStart!)}${e.applyEnd != null && e.applyEnd != e.applyStart ? ' ~ ${_md(e.applyEnd!)}' : ''}',
                         if (e.lastDate != null) '마지막 일정 ${_md(e.lastDate!)}',
                       ].join('  ·  ')
-                    : scheduleText(e),
+                    : scheduleText(e, today),
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,

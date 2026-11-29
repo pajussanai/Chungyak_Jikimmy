@@ -185,7 +185,7 @@ class FilterSpec {
     this.sources = const {},
     this.statuses = const {},
     this.groups = defaultGroups,
-    this.showPast = false,
+    this.showPast = true, // 지난 일정도 기본으로 보여 준다
   });
 
   static const all = FilterSpec();
@@ -277,7 +277,7 @@ class FilterSpec {
               for (final n in (j['groups'] as List).cast<String>())
                 ...EventGroup.values.where((g) => g.name == n),
             },
-      showPast: j['showPast'] == true,
+      showPast: j['showPast'] != false,
     );
   }
 

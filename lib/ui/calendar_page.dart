@@ -462,7 +462,7 @@ class _FilterHeader extends StatelessWidget {
                     Icons.flag_outlined,
                     f.statuses.map((s) => statusOptionName[s]!).join('·'),
                   ),
-                if (f.showPast) chip(Icons.history, '지난 일정 포함'),
+                if (!f.showPast) chip(Icons.history_toggle_off, '지난 일정 숨김'),
               ],
             ),
             const SizedBox(height: 10),
@@ -607,38 +607,75 @@ class _MonthHeader extends StatelessWidget {
   );
 }
 
-/// 범례: 7개 주택 계열(색 점 + 이름)
+/// 범례: 임대(열쇠)·분양(건물) 아래 어떤 계열이 묶이는지 색 점과 함께 보여 준다
 class _Legend extends StatelessWidget {
   const _Legend();
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 12,
-    runSpacing: 6,
-    alignment: WrapAlignment.center,
-    children: [
-      for (final f in HousingFamily.values)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(
-                color: familyColor[f],
-                shape: BoxShape.circle,
-              ),
+  Widget build(BuildContext context) {
+    Widget row(HousingCategory c) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 64,
+            child: Row(
+              children: [
+                Icon(categoryIcon[c], size: 16, color: AppColors.text),
+                const SizedBox(width: 4),
+                Text(
+                  c == HousingCategory.rental ? '임대' : '분양',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.text,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 4),
-            Text(
-              familyName[f]!,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF374151),
-              ),
+          ),
+          Expanded(
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                for (final f in HousingFamily.values.where(
+                  (x) => categoryOfFamily(x) == c,
+                ))
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: familyColor[f],
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        familyName[f]!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
             ),
-          ],
-        ),
-    ],
-  );
+          ),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [row(HousingCategory.rental), row(HousingCategory.sale)],
+      ),
+    );
+  }
 }

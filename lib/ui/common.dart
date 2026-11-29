@@ -14,18 +14,13 @@ class AppTitle extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: AppColors.navy,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: const Icon(
-          Icons.home_work_outlined,
-          color: Colors.white,
-          size: 19,
-        ),
+      // 앱 아이콘(달아나는 집을 올가미로 잡는 모습)
+      Image.asset(
+        'assets/app_icon.png',
+        width: 36,
+        height: 36,
+        filterQuality: FilterQuality.medium,
+        semanticLabel: '청약지키미 아이콘',
       ),
       const SizedBox(width: 10),
       Flexible(
@@ -104,23 +99,40 @@ Tag sourceTag(String source) => Tag(
   bg: const Color(0xFFF3F4F6),
 );
 
-/// 공고 상태(화면용): 접수 기간이 오늘(데이터 기준일)에 걸치면 '접수 중'
+/// 공고 상태(화면용). 접수 일정이 있으면 오늘 날짜 기준 접수 단계로 보여 준다:
+///   접수 예정(시작 전) · 접수 중(기간 안) · 접수 마감(마감 지남, 발표·계약은 남았을 수 있음) · 종료(모집 절차 모두 끝남)
+/// 접수 일정이 없으면 생명주기(예정·진행 중·일정 미정·종료)를 쓴다.
 const stateName = {
+  'APPLY_UPCOMING': '접수 예정',
   'APPLYING': '접수 중',
+  'APPLY_CLOSED': '접수 마감',
   'UPCOMING': '예정',
   'OPEN': '진행 중',
   'UNSCHEDULED': '일정 미정',
   'CLOSED': '종료',
   'ARCHIVED': '이력',
 };
-String displayState(ListEntry e) => e.applying ? 'APPLYING' : e.state;
+
+String displayState(ListEntry e, String today) {
+  if (e.state == 'ARCHIVED') return 'ARCHIVED';
+  final s = e.applyStart;
+  if (s != null) {
+    final end = e.applyEnd ?? s;
+    if (s.compareTo(today) > 0) return 'APPLY_UPCOMING';
+    if (end.compareTo(today) >= 0) return 'APPLYING';
+    return e.state == 'CLOSED' ? 'CLOSED' : 'APPLY_CLOSED';
+  }
+  return e.state;
+}
 
 /// 상태 라벨: 주택 계열 색과 겹치지 않게 흑·백·회색 형태로 구분한다(색이 아니라 모양으로).
-///   접수 중 = 검정 바탕 흰 글자 / 예정 = 흰 바탕 검정 테두리 / 진행 중 = 회색 바탕
-///   일정 미정 = 흰 바탕 회색 테두리 / 종료·이력 = 옅은 회색 바탕 회색 글자
+///   접수 중 = 검정 바탕 흰 글자 / 접수 예정·예정 = 흰 바탕 검정 테두리 / 접수 마감 = 진회색 바탕 흰 글자
+///   진행 중 = 옅은 회색 바탕 / 일정 미정 = 흰 바탕 회색 테두리 / 종료·이력 = 옅은 회색 바탕 회색 글자
 const stateStyle = {
   'APPLYING': (Colors.white, Color(0xFF111827), null),
+  'APPLY_UPCOMING': (Color(0xFF111827), Colors.white, Color(0xFF111827)),
   'UPCOMING': (Color(0xFF111827), Colors.white, Color(0xFF111827)),
+  'APPLY_CLOSED': (Colors.white, Color(0xFF6B7280), null),
   'OPEN': (Color(0xFF111827), Color(0xFFE5E7EB), null),
   'UNSCHEDULED': (Color(0xFF4B5563), Colors.white, Color(0xFF9CA3AF)),
   'CLOSED': (Color(0xFF4B5563), Color(0xFFF3F4F6), null),

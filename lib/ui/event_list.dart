@@ -231,7 +231,7 @@ class AnnouncementDayCard extends StatelessWidget {
             : '접수 ${shortDate(entry.applyStart!)} ~ ${shortDate(entry.applyEnd!)}',
       if (winner.isNotEmpty) '발표 ${shortDate(winner.last)}',
     ];
-    final ds = entry == null ? null : displayState(entry);
+    final ds = entry == null ? null : displayState(entry, app.today);
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(

@@ -276,7 +276,7 @@ class _FilterCard extends StatelessWidget {
             line(Icons.home_work_outlined, housingSummary(s, present)),
             line(
               Icons.event_note_outlined,
-              '${groupSummary(s)}${s.showPast ? ' · 지난 일정 포함' : ''}',
+              '${groupSummary(s)}${s.showPast ? '' : ' · 지난 일정 숨김'}',
             ),
             if (s.sources.isNotEmpty || s.statuses.isNotEmpty)
               line(
@@ -346,7 +346,7 @@ class _BookmarkCard extends StatelessWidget {
                         runSpacing: 4,
                         children: [
                           if (e != null)
-                            stateTag(displayState(e))
+                            stateTag(displayState(e, app.today))
                           else
                             const Tag(
                               '목록에 없음',

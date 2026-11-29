@@ -148,7 +148,7 @@ const categoryIcon = {
 const statusOptionName = {
   'APPLY_UPCOMING': '접수 예정',
   'APPLYING': '접수 중',
-  'APPLY_CLOSED': '접수 종료',
+  'APPLY_CLOSED': '접수 마감',
   'IN_PROGRESS': '모집 진행 중',
   'FINISHED': '모집 종료',
   'UNSCHEDULED': '일정 미정',
