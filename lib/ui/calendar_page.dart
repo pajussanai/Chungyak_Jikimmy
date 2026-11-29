@@ -447,23 +447,25 @@ class _FilterHeader extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                chip(Icons.place_outlined, regionSummary(f)),
-                chip(Icons.home_work_outlined, housingSummary(f, present)),
-                if (f.sources.isNotEmpty)
-                  chip(Icons.account_balance_outlined, sourceSummary(f)),
-                chip(Icons.event_note_outlined, groupSummary(f)),
-                if (f.statuses.isNotEmpty)
-                  chip(
-                    Icons.flag_outlined,
-                    f.statuses.map((s) => statusOptionName[s]!).join('·'),
-                  ),
-                if (!f.showPast) chip(Icons.history_toggle_off, '지난 일정 숨김'),
-              ],
+            // 조건 요약: 한 줄(넘치면 가로로 밀어 보기) — 줄바꿈으로 흩어지지 않게
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: 6,
+                children: [
+                  chip(Icons.place_outlined, regionSummary(f)),
+                  chip(Icons.home_work_outlined, housingSummary(f, present)),
+                  if (f.sources.isNotEmpty)
+                    chip(Icons.account_balance_outlined, sourceSummary(f)),
+                  chip(Icons.event_note_outlined, groupSummary(f)),
+                  if (f.statuses.isNotEmpty)
+                    chip(
+                      Icons.flag_outlined,
+                      f.statuses.map((s) => statusOptionName[s]!).join('·'),
+                    ),
+                  if (!f.showPast) chip(Icons.history_toggle_off, '지난 일정 숨김'),
+                ],
+              ),
             ),
             const SizedBox(height: 10),
             Row(

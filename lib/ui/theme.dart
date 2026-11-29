@@ -169,6 +169,20 @@ ThemeData buildTheme() {
         color: Color(0xFF374151),
       ),
     ),
+    // 체크박스: 선택(전부·일부) = 블루 채움 + 흰 체크, 미선택 = 흰 바탕 회색 테두리
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (s) => sel(s) ? AppColors.navy : Colors.white,
+      ),
+      checkColor: const WidgetStatePropertyAll(Colors.white),
+      side: WidgetStateBorderSide.resolveWith(
+        (s) => BorderSide(
+          color: sel(s) ? AppColors.navy : const Color(0xFF9CA3AF),
+          width: 1.6,
+        ),
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
+    ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (s) => sel(s) ? Colors.white : const Color(0xFF6B7280),

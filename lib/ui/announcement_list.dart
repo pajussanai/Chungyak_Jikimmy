@@ -7,6 +7,7 @@ import '../data/app_state.dart';
 import '../data/filters.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import 'brief_sheet.dart';
 import 'common.dart';
 import 'detail_sheet.dart';
 import 'event_list.dart' show Tag;
@@ -158,48 +159,52 @@ class _AnnouncementListState extends State<AnnouncementList> {
                   onChanged: (v) => setState(() => query = v.trim()),
                 ),
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () async {
-                        final r = await showFilterSheet(
-                          context,
-                          initial: filter,
-                          mode: FilterMode.explore,
-                          regionCounts: _counts(
-                            all,
-                            (e) => e.region ?? '(미확인)',
-                          ),
-                          supplyCounts: _counts(all, (e) => e.supplyType),
-                          count: (f) => all
-                              .where((e) => f.matchesEntry(e, widget.app.today))
-                              .length,
-                        );
-                        if (r != null) setState(() => filter = r);
-                      },
-                      icon: const Icon(Icons.tune, size: 18),
-                      label: Text(active ? '필터 · 적용 중' : '필터'),
-                    ),
-                    for (final s in const [
-                      'APPLY_UPCOMING',
-                      'APPLYING',
-                      'CORRECTION',
-                    ])
-                      FilterChip(
-                        label: Text(statusOptionName[s]!),
-                        selected: filter.statuses.contains(s),
-                        onSelected: (_) => _toggleStatus(s),
+                // 필터 버튼·빠른 조건: 한 줄(넘치면 가로로 밀어 보기)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () async {
+                          final r = await showFilterSheet(
+                            context,
+                            initial: filter,
+                            mode: FilterMode.explore,
+                            regionCounts: _counts(
+                              all,
+                              (e) => e.region ?? '(미확인)',
+                            ),
+                            supplyCounts: _counts(all, (e) => e.supplyType),
+                            count: (f) => all
+                                .where(
+                                  (e) => f.matchesEntry(e, widget.app.today),
+                                )
+                                .length,
+                          );
+                          if (r != null) setState(() => filter = r);
+                        },
+                        icon: const Icon(Icons.tune, size: 18),
+                        label: Text(active ? '필터 · 적용 중' : '필터'),
                       ),
-                    if (active)
-                      TextButton(
-                        onPressed: () =>
-                            setState(() => filter = FilterSpec.all),
-                        child: const Text('필터 초기화'),
-                      ),
-                  ],
+                      for (final s in const [
+                        'APPLY_UPCOMING',
+                        'APPLYING',
+                        'CORRECTION',
+                      ])
+                        FilterChip(
+                          label: Text(statusOptionName[s]!),
+                          selected: filter.statuses.contains(s),
+                          onSelected: (_) => _toggleStatus(s),
+                        ),
+                      if (active)
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => filter = FilterSpec.all),
+                          child: const Text('필터 초기화'),
+                        ),
+                    ],
+                  ),
                 ),
                 if (active)
                   Padding(
@@ -384,28 +389,39 @@ class AnnouncementCard extends StatelessWidget {
                   color: AppColors.text,
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  _seen(),
+                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+              ),
+              // 상세 · 간략 · 원문(한 줄, 오른쪽 정렬)
               Row(
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Expanded(
-                    child: Text(
-                      _seen(),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.muted,
-                      ),
+                  if (onOpen != null)
+                    TextButton.icon(
+                      onPressed: onOpen,
+                      icon: const Icon(Icons.description_outlined, size: 17),
+                      label: const Text('상세'),
                     ),
-                  ),
+                  if (app != null)
+                    TextButton.icon(
+                      onPressed: () async {
+                        final s = await app!.repo.summaryOf(e);
+                        if (context.mounted) showBrief(context, app!, s);
+                      },
+                      icon: const Icon(Icons.summarize_outlined, size: 17),
+                      label: const Text('간략'),
+                    ),
                   if (e.detailUrl != null && e.detailUrl!.isNotEmpty)
                     TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.navy,
-                        visualDensity: VisualDensity.compact,
-                      ),
                       onPressed: () => launchUrl(
                         Uri.parse(e.detailUrl!),
                         webOnlyWindowName: '_blank',
                       ),
-                      icon: const Icon(Icons.open_in_new, size: 16),
+                      icon: const Icon(Icons.open_in_new, size: 17),
                       label: const Text('원문'),
                     ),
                 ],

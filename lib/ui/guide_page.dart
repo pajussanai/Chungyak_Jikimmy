@@ -68,7 +68,7 @@ class _Intro extends StatelessWidget {
   );
 }
 
-/// 계열 한 묶음: 색 점·이름·한 줄 설명 + 유형 버튼
+/// 계열 한 묶음: 계열 이름·한 줄 설명 아래에 유형을 세로 목록(트리)으로. 누르면 조건 팝업.
 class _FamilySection extends StatelessWidget {
   final HousingFamily family;
   final Map<String, int> counts;
@@ -83,7 +83,7 @@ class _FamilySection extends StatelessWidget {
     final color = familyColor[family]!;
     final types = familyTypes[family]!.where(typeGuide.containsKey).toList();
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.only(top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -94,16 +94,16 @@ class _FamilySection extends StatelessWidget {
                 height: 10,
                 decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Text(
                 familyName[family]!,
-                style: TextStyle(
-                  fontSize: 15,
+                style: const TextStyle(
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: color,
+                  color: AppColors.text,
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Icon(
                 categoryIcon[categoryOfFamily(family)],
                 size: 14,
@@ -117,48 +117,57 @@ class _FamilySection extends StatelessWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 0, 8),
+            padding: const EdgeInsets.fromLTRB(18, 2, 0, 6),
             child: Text(
               familyIntro[family]!,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          Container(
+            margin: const EdgeInsets.only(left: 18),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.line),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
               children: [
-                for (final t in types)
-                  OutlinedButton(
-                    onPressed: () => onOpen(t),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.text,
-                      side: BorderSide(color: color.withValues(alpha: 0.6)),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          supplyTypeName[t] ?? t,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        if (counts[t] != null) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            '${counts[t]}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: color,
+                for (final (i, t) in types.indexed) ...[
+                  if (i > 0) const Divider(height: 1),
+                  InkWell(
+                    onTap: () => onOpen(t),
+                    child: SizedBox(
+                      height: 48,
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              supplyTypeName[t] ?? t,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.text,
+                              ),
                             ),
                           ),
+                          Text(
+                            counts[t] == null ? '공고 없음' : '공고 ${counts[t]}건',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.chevron_right,
+                            color: AppColors.text,
+                          ),
+                          const SizedBox(width: 8),
                         ],
-                        const SizedBox(width: 4),
-                        const Icon(Icons.chevron_right, size: 18),
-                      ],
+                      ),
                     ),
                   ),
+                ],
               ],
             ),
           ),

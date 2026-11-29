@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/app_state.dart';
 import '../data/filters.dart';
 import '../data/models.dart';
+import 'brief_sheet.dart';
 import 'common.dart';
 import 'detail_sheet.dart';
 import 'event_list.dart' show Tag;
@@ -393,6 +394,24 @@ class _BookmarkCard extends StatelessWidget {
                     onPressed: () => _open(context, e),
                     icon: const Icon(Icons.description_outlined, size: 17),
                     label: const Text('상세'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final s = e != null
+                          ? await app.repo.summaryOf(e)
+                          : AnnSummary(
+                              b.key,
+                              b.title,
+                              b.source,
+                              b.region,
+                              b.supplyType,
+                              null,
+                              null,
+                            );
+                      if (context.mounted) showBrief(context, app, s);
+                    },
+                    icon: const Icon(Icons.summarize_outlined, size: 17),
+                    label: const Text('간략'),
                   ),
                   if (url != null && url.isNotEmpty)
                     TextButton.icon(

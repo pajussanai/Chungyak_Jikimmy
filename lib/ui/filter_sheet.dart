@@ -63,31 +63,21 @@ class _FilterPanel extends StatefulWidget {
   State<_FilterPanel> createState() => _FilterPanelState();
 }
 
+/// 필터 패널: 모든 항목을 체크박스로 표시한다(선택 = 체크 하나로만 표현, 의미 색 없음).
+/// 주택 유형은 임대·분양 → 계열 → 세부 유형 트리(계열은 접고 펼 수 있음), 나머지는 칸이 맞춰진 목록.
 class _FilterPanelState extends State<_FilterPanel> {
   late FilterSpec f = widget.initial;
+  final open = <HousingFamily>{}; // 펼친 계열
   bool get cal => widget.mode == FilterMode.calendar;
 
-  /// 데이터에 있는 공급유형(대분류별, 많은 순)
-  List<String> _typesOf(HousingCategory c) {
-    final list = [...(c == HousingCategory.rental ? rentalTypes : saleTypes)]
-        .where((t) => (widget.supplyCounts[t] ?? 0) > 0)
-        .toList();
-    list.sort(
-      (a, b) => widget.supplyCounts[b]!.compareTo(widget.supplyCounts[a]!),
-    );
-    return list;
+  @override
+  void initState() {
+    super.initState();
+    // 일부만 고른 계열은 펼쳐서 보여 준다
+    for (final fam in HousingFamily.values) {
+      if (_stateOf(_typesOfFamily(fam)) == null) open.add(fam);
+    }
   }
-
-  List<String> get _allTypes => widget.supplyCounts.keys
-      .where((t) => widget.supplyCounts[t]! > 0)
-      .toList();
-
-  /// 유형 집합 정리: 데이터의 모든 유형을 고르면 '전체'(빈 집합)로 저장
-  Set<String> _norm(Set<String> s) =>
-      _allTypes.every(s.contains) ? <String>{} : s;
-
-  Set<String> get _selectedTypes =>
-      f.supplyTypes.isEmpty ? _allTypes.toSet() : f.supplyTypes;
 
   /// 계열의 데이터에 있는 공급유형(많은 순)
   List<String> _typesOfFamily(HousingFamily fam) {
@@ -100,35 +90,38 @@ class _FilterPanelState extends State<_FilterPanel> {
     return list;
   }
 
-  /// 묶음 선택 상태: true=전부, false=일부, null=없음(전체 보기 상태 포함)
-  bool? _stateOf(List<String> types) => f.supplyTypes.isEmpty
-      ? null
-      : types.every(f.supplyTypes.contains)
-      ? true
-      : types.any(f.supplyTypes.contains)
-      ? false
-      : null;
+  List<String> _typesOfCategory(HousingCategory c) => [
+    for (final fam in HousingFamily.values)
+      if (categoryOfFamily(fam) == c) ..._typesOfFamily(fam),
+  ];
 
-  void _toggleCategory(HousingCategory c) => _toggleSet(_typesOf(c));
+  List<String> get _allTypes => widget.supplyCounts.keys
+      .where((t) => widget.supplyCounts[t]! > 0)
+      .toList();
 
-  /// 묶음(대분류·계열) 켜고 끄기: 전체 상태에서 누르면 그 묶음만 고른다
+  /// 유형 집합 정리: 데이터의 모든 유형을 고르면 '전체'(빈 집합)로 저장
+  Set<String> _norm(Set<String> s) =>
+      _allTypes.every(s.contains) ? <String>{} : s;
+
+  /// 묶음 체크 상태: true=전부, null=일부(중간 체크), false=없음. 전체 보기 상태에서는 모두 false.
+  bool? _stateOf(List<String> types) {
+    if (f.supplyTypes.isEmpty || types.isEmpty) return false;
+    final n = types.where(f.supplyTypes.contains).length;
+    return n == 0 ? false : (n == types.length ? true : null);
+  }
+
   void _toggleSet(List<String> types) {
-    final sel = {..._selectedTypes};
-    final onlyAll = f.supplyTypes.isEmpty;
-    final allOn = !onlyAll && types.every(sel.contains);
-    if (onlyAll) {
-      setState(() => f = f.copyWith(supplyTypes: types.toSet()));
-    } else if (allOn) {
+    final sel = {...f.supplyTypes};
+    if (_stateOf(types) == true) {
       sel.removeAll(types);
-      setState(() => f = f.copyWith(supplyTypes: _norm(sel)));
     } else {
       sel.addAll(types);
-      setState(() => f = f.copyWith(supplyTypes: _norm(sel)));
     }
+    setState(() => f = f.copyWith(supplyTypes: _norm(sel)));
   }
 
   void _toggleType(String t) {
-    final sel = f.supplyTypes.isEmpty ? <String>{} : {...f.supplyTypes};
+    final sel = {...f.supplyTypes};
     sel.contains(t) ? sel.remove(t) : sel.add(t);
     setState(() => f = f.copyWith(supplyTypes: _norm(sel)));
   }
@@ -146,13 +139,19 @@ class _FilterPanelState extends State<_FilterPanel> {
     final wideCount = widget.regionCounts.entries
         .where((e) => !isSelectableRegion(e.key) && isWideRegion(e.key))
         .fold<int>(0, (a, e) => a + e.value);
+    int regionCount(String r) =>
+        widget.regionCounts[r]! +
+        (regionAliases[r] ?? const []).fold<int>(
+          0,
+          (a, x) => a + (widget.regionCounts[x] ?? 0),
+        );
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
           child: Row(
             children: [
-              const Icon(Icons.tune, color: AppColors.navy),
+              const Icon(Icons.tune, color: AppColors.text),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -172,239 +171,202 @@ class _FilterPanelState extends State<_FilterPanel> {
             ],
           ),
         ),
+        const Divider(height: 1),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             children: [
+              // ── 지역 ──
               _Section(
-                icon: Icons.place_outlined,
                 title: '지역',
-                trailing: f.regions.isEmpty
-                    ? null
-                    : TextButton(
-                        onPressed: () =>
-                            setState(() => f = f.copyWith(regions: {})),
-                        child: const Text('지역 초기화'),
-                      ),
                 note:
-                    '시·도 단위로 고를 수 있어요. 전국·여러 지역 공고($wideCount건)는 지역을 골라도 함께 보여 줘요.',
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                    '전국·여러 지역 공고($wideCount건)는 지역을 골라도 함께 보여 줘요. * 광주·전남 표기 공고 포함.',
+                child: Column(
                   children: [
-                    FilterChip(
-                      label: const Text('전체 지역'),
-                      selected: f.regions.isEmpty,
-                      onSelected: (_) =>
-                          setState(() => f = f.copyWith(regions: {})),
+                    _CheckRow(
+                      label: '전체 지역',
+                      value: f.regions.isEmpty,
+                      bold: true,
+                      onTap: () => setState(() => f = f.copyWith(regions: {})),
                     ),
-                    for (final r in regions)
-                      FilterChip(
-                        label: Text(
-                          '${regionAliases.containsKey(r) ? '$r(광주·전남 표기 포함)' : r} ${widget.regionCounts[r]! + (regionAliases[r] ?? const []).fold<int>(0, (a, x) => a + (widget.regionCounts[x] ?? 0))}',
-                        ),
-                        selected: f.regions.contains(r),
-                        onSelected: (_) => setState(
-                          () => f = f.copyWith(regions: _toggled(f.regions, r)),
-                        ),
-                      ),
+                    _Grid(
+                      minItemWidth: 165,
+                      children: [
+                        for (final r in regions)
+                          _CheckRow(
+                            label: regionAliases.containsKey(r) ? '$r*' : r,
+                            count: regionCount(r),
+                            value: f.regions.contains(r),
+                            onTap: () => setState(
+                              () => f = f.copyWith(
+                                regions: _toggled(f.regions, r),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
+              // ── 주택 유형(트리) ──
               _Section(
-                icon: Icons.home_work_outlined,
                 title: '주택 유형',
-                note: '임대·분양 → 계열(색) → 세부 유형 순서로 고를 수 있어요. 계열을 누르면 그 안의 유형을 한꺼번에 골라요.',
+                note: '임대·분양 → 계열 → 세부 유형 순서예요. 계열 오른쪽 화살표로 세부 유형을 펼쳐요.',
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        FilterChip(
-                          label: const Text('전체'),
-                          selected: f.supplyTypes.isEmpty,
-                          onSelected: (_) =>
-                              setState(() => f = f.copyWith(supplyTypes: {})),
-                        ),
-                        for (final c in [
-                          HousingCategory.rental,
-                          HousingCategory.sale,
-                        ])
-                          _CategoryChip(
-                            category: c,
-                            state: f.supplyTypes.isEmpty
-                                ? null
-                                : _typesOf(c).every(f.supplyTypes.contains)
-                                ? true
-                                : _typesOf(c).any(f.supplyTypes.contains)
-                                ? false
-                                : null,
-                            onTap: () => _toggleCategory(c),
-                          ),
-                      ],
+                    _CheckRow(
+                      label: '전체 유형',
+                      value: f.supplyTypes.isEmpty,
+                      bold: true,
+                      onTap: () =>
+                          setState(() => f = f.copyWith(supplyTypes: {})),
                     ),
                     for (final c in [
                       HousingCategory.rental,
                       HousingCategory.sale,
                     ]) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(top: 14, bottom: 4),
-                        child: Row(
-                          children: [
-                            Icon(
-                              categoryIcon[c],
-                              size: 16,
-                              color: AppColors.text,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              categoryName[c]!,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.text,
-                              ),
-                            ),
-                          ],
-                        ),
+                      _CheckRow(
+                        icon: categoryIcon[c],
+                        label: categoryName[c]!,
+                        count: _typesOfCategory(
+                          c,
+                        ).fold<int>(0, (a, t) => a + widget.supplyCounts[t]!),
+                        value: _stateOf(_typesOfCategory(c)),
+                        bold: true,
+                        onTap: () => _toggleSet(_typesOfCategory(c)),
                       ),
                       for (final fam in HousingFamily.values.where(
                         (x) =>
                             categoryOfFamily(x) == c &&
                             _typesOfFamily(x).isNotEmpty,
-                      ))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              _FamilyChip(
-                                family: fam,
-                                state: _stateOf(_typesOfFamily(fam)),
-                                onTap: () => _toggleSet(_typesOfFamily(fam)),
-                              ),
-                              // 계열에 유형이 하나뿐이면(행복주택) 계열 칩만 보여 준다
-                              if (_typesOfFamily(fam).length > 1)
-                                for (final t in _typesOfFamily(fam))
-                                  FilterChip(
-                                    label: Text(
-                                      '${supplyTypeName[t] ?? t} ${widget.supplyCounts[t]}',
-                                    ),
-                                    selected: f.supplyTypes.contains(t),
-                                    color: chipFill(familyColor[fam]!),
-                                    side: BorderSide(
-                                      color: f.supplyTypes.contains(t)
-                                          ? familyColor[fam]!
-                                          : const Color(0xFFD1D5DB),
-                                    ),
-                                    onSelected: (_) => _toggleType(t),
-                                  ),
-                            ],
+                      )) ...[
+                        _CheckRow(
+                          indent: 1,
+                          dot: familyColor[fam],
+                          label: familyName[fam]!,
+                          count: _typesOfFamily(
+                            fam,
+                          ).fold<int>(0, (a, t) => a + widget.supplyCounts[t]!),
+                          value: _stateOf(_typesOfFamily(fam)),
+                          onTap: () => _toggleSet(_typesOfFamily(fam)),
+                          // 유형이 둘 이상인 계열만 펼치기
+                          expanded: _typesOfFamily(fam).length > 1
+                              ? open.contains(fam)
+                              : null,
+                          onExpand: () => setState(
+                            () => open.contains(fam)
+                                ? open.remove(fam)
+                                : open.add(fam),
                           ),
                         ),
+                        if (open.contains(fam) &&
+                            _typesOfFamily(fam).length > 1)
+                          for (final t in _typesOfFamily(fam))
+                            _CheckRow(
+                              indent: 2,
+                              label: supplyTypeName[t] ?? t,
+                              count: widget.supplyCounts[t],
+                              value: f.supplyTypes.contains(t),
+                              onTap: () => _toggleType(t),
+                            ),
+                      ],
                     ],
                   ],
                 ),
               ),
+              // ── 공급 출처 ──
               _Section(
-                icon: Icons.account_balance_outlined,
                 title: '공급 출처',
                 note: '공고를 가져온 곳이에요(공급 기관과 다를 수 있어요).',
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                child: Column(
                   children: [
-                    FilterChip(
-                      label: const Text('전체 출처'),
-                      selected: f.sources.isEmpty,
-                      onSelected: (_) =>
-                          setState(() => f = f.copyWith(sources: {})),
+                    _CheckRow(
+                      label: '전체 출처',
+                      value: f.sources.isEmpty,
+                      bold: true,
+                      onTap: () => setState(() => f = f.copyWith(sources: {})),
                     ),
-                    for (final s in const [
-                      'LH',
-                      'SH_PORTAL',
-                      'MYHOME',
-                      'APPLYHOME',
-                    ])
-                      FilterChip(
-                        label: Text(sourceName[s]!),
-                        selected: f.sources.contains(s),
-                        onSelected: (_) => setState(
-                          () => f = f.copyWith(sources: _toggled(f.sources, s)),
-                        ),
-                      ),
+                    _Grid(
+                      minItemWidth: 165,
+                      children: [
+                        for (final s in const [
+                          'LH',
+                          'SH_PORTAL',
+                          'MYHOME',
+                          'APPLYHOME',
+                        ])
+                          _CheckRow(
+                            label: sourceName[s]!,
+                            value: f.sources.contains(s),
+                            onTap: () => setState(
+                              () => f = f.copyWith(
+                                sources: _toggled(f.sources, s),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
+              // ── 일정 종류(달력) ──
               if (cal)
                 _Section(
-                  icon: Icons.event_note_outlined,
                   title: '일정 종류',
-                  note: '기본은 청약 접수·당첨자 발표·서류 제출이에요. 계약·입주 예정은 켜면 보여요.',
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
+                  note: '기본은 청약 접수·당첨자 발표·서류 제출이에요.',
+                  child: _Grid(
+                    minItemWidth: 165,
                     children: [
                       for (final g in groupName.keys)
-                        FilterChip(
-                          avatar: Icon(
-                            groupIcon[g],
-                            size: 16,
-                            color: f.groups.contains(g)
-                                ? Colors.white
-                                : groupColor[g],
-                          ),
-                          label: Text(groupName[g]!),
-                          selected: f.groups.contains(g),
-                          color: chipFill(groupColor[g]!),
-                          side: BorderSide(
-                            color: f.groups.contains(g)
-                                ? groupColor[g]!
-                                : const Color(0xFFD1D5DB),
-                          ),
-                          showCheckmark: false,
-                          onSelected: (_) => setState(
+                        _CheckRow(
+                          icon: groupIcon[g],
+                          label: groupName[g]!,
+                          value: f.groups.contains(g),
+                          onTap: () => setState(
                             () => f = f.copyWith(groups: _toggled(f.groups, g)),
                           ),
                         ),
                     ],
                   ),
                 ),
+              // ── 상태 ──
               _Section(
-                icon: Icons.flag_outlined,
                 title: '상태',
-                note: '접수 단계(예정·중·종료)와 모집 절차(진행 중·종료)는 달라요. 접수가 끝나도 발표·계약이 남아 있으면 모집 진행 중이에요. 여러 개를 고르면 하나라도 맞는 공고를 보여 줘요.',
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                note: '접수 단계(예정·중·마감)와 모집 절차(진행 중·종료)는 달라요. 여러 개를 고르면 하나라도 맞는 공고를 보여 줘요.',
+                child: Column(
                   children: [
-                    FilterChip(
-                      label: const Text('전체 상태'),
-                      selected: f.statuses.isEmpty,
-                      onSelected: (_) =>
-                          setState(() => f = f.copyWith(statuses: {})),
+                    _CheckRow(
+                      label: '전체 상태',
+                      value: f.statuses.isEmpty,
+                      bold: true,
+                      onTap: () => setState(() => f = f.copyWith(statuses: {})),
                     ),
-                    for (final s in statusOptions)
-                      FilterChip(
-                        label: Text(statusOptionName[s]!),
-                        selected: f.statuses.contains(s),
-                        onSelected: (_) => setState(
-                          () =>
-                              f = f.copyWith(statuses: _toggled(f.statuses, s)),
-                        ),
-                      ),
+                    _Grid(
+                      minItemWidth: 165,
+                      children: [
+                        for (final s in statusOptions)
+                          _CheckRow(
+                            label: statusOptionName[s]!,
+                            value: f.statuses.contains(s),
+                            onTap: () => setState(
+                              () => f = f.copyWith(
+                                statuses: _toggled(f.statuses, s),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
               if (cal)
                 SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('지난 일정도 보기'),
-                  subtitle: const Text('오늘 이전에 끝난 일정을 달력에 표시해요.'),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  title: const Text(
+                    '지난 일정 표시',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text('끄면 오늘 이전에 끝난 일정을 숨겨요.'),
                   value: f.showPast,
                   onChanged: (v) => setState(() => f = f.copyWith(showPast: v)),
                 ),
@@ -425,7 +387,7 @@ class _FilterPanelState extends State<_FilterPanel> {
               Expanded(
                 child: FilledButton(
                   onPressed: () => Navigator.of(context).pop(f),
-                  child: Text('결과 보기 · 공고 $n건'),
+                  child: Text(n == 0 ? '결과 없음 · 조건을 줄여 보세요' : '결과 보기 · 공고 $n건'),
                 ),
               ),
             ],
@@ -437,44 +399,30 @@ class _FilterPanelState extends State<_FilterPanel> {
 }
 
 class _Section extends StatelessWidget {
-  final IconData icon;
   final String title;
   final String? note;
   final Widget child;
-  final Widget? trailing;
-  const _Section({
-    required this.icon,
-    required this.title,
-    required this.child,
-    this.note,
-    this.trailing,
-  });
+  const _Section({required this.title, required this.child, this.note});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 14, bottom: 6),
+    padding: const EdgeInsets.only(top: 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(icon, size: 18, color: AppColors.navy),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.text,
-                ),
-              ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AppColors.text,
             ),
-            ?trailing,
-          ],
+          ),
         ),
         if (note != null)
           Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 8),
+            padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
             child: Text(
               note!,
               style: const TextStyle(
@@ -483,44 +431,121 @@ class _Section extends StatelessWidget {
                 height: 1.4,
               ),
             ),
-          )
-        else
-          const SizedBox(height: 8),
+          ),
         child,
+        const Padding(
+          padding: EdgeInsets.only(top: 10),
+          child: Divider(height: 1),
+        ),
       ],
     ),
   );
 }
 
-/// 대분류 칩: true=하위 전부 선택, false=일부 선택, null=선택 안 함
-class _CategoryChip extends StatelessWidget {
-  final HousingCategory category;
-  final bool? state;
+/// 칸이 맞춰진 목록: 폭에 따라 1~3열, 항목 폭을 같게 해 들쭉날쭉한 줄바꿈을 없앤다
+class _Grid extends StatelessWidget {
+  final double minItemWidth;
+  final List<Widget> children;
+  const _Grid({required this.minItemWidth, required this.children});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final cols = (c.maxWidth / minItemWidth).floor().clamp(1, 3);
+      final w = c.maxWidth / cols;
+      return Wrap(
+        children: [for (final ch in children) SizedBox(width: w, child: ch)],
+      );
+    },
+  );
+}
+
+/// 체크 한 줄: 체크박스(중간 체크 지원) · 아이콘/색 점 · 이름 · 건수 · (계열) 펼치기
+class _CheckRow extends StatelessWidget {
+  final String label;
+  final bool? value; // null = 일부 선택
   final VoidCallback onTap;
-  const _CategoryChip({
-    required this.category,
-    required this.state,
+  final int? count;
+  final int indent;
+  final IconData? icon;
+  final Color? dot; // 계열 표시 점(선택 색 아님)
+  final bool bold;
+  final bool? expanded; // null = 펼치기 없음
+  final VoidCallback? onExpand;
+  const _CheckRow({
+    required this.label,
+    required this.value,
     required this.onTap,
+    this.count,
+    this.indent = 0,
+    this.icon,
+    this.dot,
+    this.bold = false,
+    this.expanded,
+    this.onExpand,
   });
   @override
-  Widget build(BuildContext context) => FilterChip(
-    avatar: Icon(
-      categoryIcon[category],
-      size: 16,
-      color: state != null ? Colors.white : AppColors.text,
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(6),
+    child: SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          SizedBox(width: 24.0 * indent),
+          Checkbox(
+            value: value,
+            tristate: true,
+            onChanged: (_) => onTap(),
+            visualDensity: VisualDensity.compact,
+          ),
+          if (icon != null) ...[
+            Icon(icon, size: 17, color: AppColors.text),
+            const SizedBox(width: 6),
+          ],
+          if (dot != null) ...[
+            Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 7),
+          ],
+          Expanded(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: bold || indent == 1
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+                color: AppColors.text,
+              ),
+            ),
+          ),
+          if (count != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 6, right: 8),
+              child: Text(
+                '$count',
+                style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
+            ),
+          if (expanded != null)
+            IconButton(
+              tooltip: expanded! ? '접기' : '세부 유형 펼치기',
+              visualDensity: VisualDensity.compact,
+              onPressed: onExpand,
+              icon: Icon(
+                expanded! ? Icons.expand_less : Icons.expand_more,
+                color: AppColors.text,
+              ),
+            )
+          else if (indent == 1)
+            const SizedBox(width: 40),
+        ],
+      ),
     ),
-    showCheckmark: false,
-    label: Text(
-      state == false
-          ? '${categoryName[category]} (일부)'
-          : categoryName[category]!,
-    ),
-    selected: state != null,
-    color: chipFill(AppColors.text),
-    side: BorderSide(
-      color: state != null ? AppColors.text : const Color(0xFFD1D5DB),
-    ),
-    onSelected: (_) => onTap(),
   );
 }
 
@@ -590,38 +615,4 @@ String sourceSummary(FilterSpec f) => f.sources.isEmpty
 
 extension on String {
   String ifEmpty(String v) => isEmpty ? v : this;
-}
-
-/// 계열 칩: 계열 색. true=하위 전부 선택, false=일부, null=선택 안 함
-class _FamilyChip extends StatelessWidget {
-  final HousingFamily family;
-  final bool? state;
-  final VoidCallback onTap;
-  const _FamilyChip({
-    required this.family,
-    required this.state,
-    required this.onTap,
-  });
-  @override
-  Widget build(BuildContext context) => FilterChip(
-    avatar: Icon(
-      Icons.circle,
-      size: 12,
-      color: state != null ? Colors.white : familyColor[family],
-    ),
-    showCheckmark: false,
-    label: Text(
-      state == false
-          ? '${familyName[family]} (일부)'
-          : '${familyName[family]} 전체',
-      style: TextStyle(
-        fontWeight: FontWeight.w800,
-        color: state != null ? Colors.white : familyColor[family],
-      ),
-    ),
-    selected: state != null,
-    color: chipFill(familyColor[family]!),
-    side: BorderSide(color: familyColor[family]!),
-    onSelected: (_) => onTap(),
-  );
 }

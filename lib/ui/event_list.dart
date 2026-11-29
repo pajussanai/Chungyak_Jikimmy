@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/app_state.dart';
 import '../data/models.dart';
+import 'brief_sheet.dart';
 import 'common.dart';
 import 'labels.dart';
 
@@ -352,6 +353,11 @@ class AnnouncementDayCard extends StatelessWidget {
                     icon: const Icon(Icons.description_outlined, size: 17),
                     label: const Text('상세'),
                   ),
+                  TextButton.icon(
+                    onPressed: () => showBrief(context, app, ann),
+                    icon: const Icon(Icons.summarize_outlined, size: 17),
+                    label: const Text('간략'),
+                  ),
                   if (entry?.detailUrl != null && entry!.detailUrl!.isNotEmpty)
                     TextButton.icon(
                       onPressed: () => launchUrl(
@@ -372,6 +378,8 @@ class AnnouncementDayCard extends StatelessWidget {
 }
 
 /// 일정 한 줄: 색이 있는 종류 라벨(흰 글자) + 진한 날짜 + 세부(단지·순위 지역)
+/// 일정 한 줄: 왼쪽 종류 라벨(고정 폭) + 오른쪽에 날짜(진하게)와 세부(단지·순위 지역, 다음 줄).
+/// 줄바꿈이 생겨도 날짜·세부가 같은 칸에서 시작하도록 맞춘다.
 class _EventLine extends StatelessWidget {
   final CalEvent event;
   final String ymd;
@@ -381,36 +389,50 @@ class _EventLine extends StatelessWidget {
     final g = groupOf(event.type);
     final role = event.isMonthPrecision ? null : event.roleOn(ymd);
     final label = roleLabel(event, role);
+    final sub = [
+      if (event.subType.isNotEmpty && event.type != 'O') event.subType,
+      if (event.unverified) '원문 미확인',
+    ].join(' · ');
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6, right: 10),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 2,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      padding: const EdgeInsets.only(bottom: 8, right: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          EventLabel(group: g, text: label),
-          Text(
-            periodText(event),
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.text,
+          SizedBox(
+            width: 120,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: EventLabel(group: g, text: label),
             ),
           ),
-          if (event.subType.isNotEmpty && event.type != 'O')
-            Text(
-              event.subType,
-              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    periodText(event),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.text,
+                    ),
+                  ),
+                ),
+                if (sub.isNotEmpty)
+                  Text(
+                    sub,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.muted,
+                    ),
+                  ),
+              ],
             ),
-          if (event.unverified)
-            const Text(
-              '원문 미확인',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.warn,
-              ),
-            ),
+          ),
         ],
       ),
     );
@@ -487,34 +509,36 @@ class _FamilyCounts extends StatelessWidget {
     final keys = m.keys.toList()..sort((a, b) => m[b]!.compareTo(m[a]!));
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 6,
-        children: [
-          for (final f in keys)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: f == null ? AppColors.muted : familyColor[f],
-                    shape: BoxShape.circle,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: 14,
+          children: [
+            for (final f in keys)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: f == null ? AppColors.muted : familyColor[f],
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${f == null ? '기타' : familyName[f]} ${m[f]}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.text,
+                  const SizedBox(width: 4),
+                  Text(
+                    '${f == null ? '기타' : familyName[f]} ${m[f]}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.text,
+                    ),
                   ),
-                ),
-              ],
-            ),
-        ],
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
