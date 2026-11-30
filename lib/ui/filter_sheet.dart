@@ -99,32 +99,48 @@ class _FilterPanelState extends State<_FilterPanel> {
       .where((t) => widget.supplyCounts[t]! > 0)
       .toList();
 
-  /// 유형 집합 정리: 데이터의 모든 유형을 고르면 '전체'(빈 집합)로 저장
-  Set<String> _norm(Set<String> s) =>
-      _allTypes.every(s.contains) ? <String>{} : s;
+  /// 지금 체크된 유형(빈 집합 = 전체이므로 모든 유형이 체크된 것으로 본다)
+  Set<String> get _checked => f.supplyTypes.isEmpty
+      ? _allTypes.toSet()
+      : (f.supplyTypes.difference({noneSelected}));
 
-  /// 묶음 체크 상태: true=전부, null=일부(중간 체크), false=없음. 전체 보기 상태에서는 모두 false.
+  /// 체크된 유형을 저장 형태로: 전부 = 전체(빈 집합), 하나도 없음 = 선택 없음
+  Set<String> _store(Set<String> s) {
+    if (_allTypes.every(s.contains)) return <String>{};
+    if (s.isEmpty) return {noneSelected};
+    return s;
+  }
+
+  /// 묶음 체크 상태: true=전부, null=일부(중간 체크), false=없음
   bool? _stateOf(List<String> types) {
-    if (f.supplyTypes.isEmpty || types.isEmpty) return false;
-    final n = types.where(f.supplyTypes.contains).length;
+    if (types.isEmpty) return false;
+    final n = types.where(_checked.contains).length;
     return n == 0 ? false : (n == types.length ? true : null);
   }
 
+  /// 묶음 누르기: 전부 체크돼 있으면 해제, 아니면(없음·일부) 전부 체크
   void _toggleSet(List<String> types) {
-    final sel = {...f.supplyTypes};
+    final sel = {..._checked};
     if (_stateOf(types) == true) {
       sel.removeAll(types);
     } else {
       sel.addAll(types);
     }
-    setState(() => f = f.copyWith(supplyTypes: _norm(sel)));
+    setState(() => f = f.copyWith(supplyTypes: _store(sel)));
   }
 
   void _toggleType(String t) {
-    final sel = {...f.supplyTypes};
+    final sel = {..._checked};
     sel.contains(t) ? sel.remove(t) : sel.add(t);
-    setState(() => f = f.copyWith(supplyTypes: _norm(sel)));
+    setState(() => f = f.copyWith(supplyTypes: _store(sel)));
   }
+
+  /// '전체 유형' 누르기: 전부 체크돼 있으면 모두 해제, 아니면 전부 체크
+  void _toggleAllTypes() => setState(
+    () => f = f.copyWith(
+      supplyTypes: _stateOf(_allTypes) == true ? {noneSelected} : <String>{},
+    ),
+  );
 
   Set<T> _toggled<T>(Set<T> s, T v) =>
       s.contains(v) ? ({...s}..remove(v)) : {...s, v};
@@ -216,10 +232,9 @@ class _FilterPanelState extends State<_FilterPanel> {
                   children: [
                     _CheckRow(
                       label: '전체 유형',
-                      value: f.supplyTypes.isEmpty,
+                      value: _stateOf(_allTypes),
                       bold: true,
-                      onTap: () =>
-                          setState(() => f = f.copyWith(supplyTypes: {})),
+                      onTap: _toggleAllTypes,
                     ),
                     for (final c in [
                       HousingCategory.rental,
@@ -266,7 +281,7 @@ class _FilterPanelState extends State<_FilterPanel> {
                               indent: 2,
                               label: supplyTypeName[t] ?? t,
                               count: widget.supplyCounts[t],
-                              value: f.supplyTypes.contains(t),
+                              value: _checked.contains(t),
                               onTap: () => _toggleType(t),
                             ),
                       ],
@@ -576,6 +591,7 @@ String regionSummary(FilterSpec f) {
 /// [present]: 데이터에 있는 공급유형(대분류 '전체' 판단용)
 String housingSummary(FilterSpec f, Set<String> present) {
   if (f.supplyTypes.isEmpty) return '전체 유형';
+  if (f.supplyTypes.every((t) => t == noneSelected)) return '유형 선택 없음';
   final sel = f.supplyTypes;
   final parts = <String>[];
   for (final c in [HousingCategory.rental, HousingCategory.sale]) {

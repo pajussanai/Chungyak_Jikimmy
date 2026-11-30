@@ -15,13 +15,11 @@ export '../data/filters.dart'
         categoryOfFamily;
 
 class AppColors {
-  // 디자인 토큰: 흰 배경 · 진한 차콜 글자 · 선명한 블루(주요 동작·선택). 대비는 흰 바탕 기준 WCAG AA(4.5:1) 이상.
-  static const navy = Color(
-    0xFF1D4ED8,
-  ); // Primary 블루(흰 바탕 대비 6.7:1, 흰 글자도 6.7:1)
-  static const navySoft = Color(
-    0xFFEAF0FD,
-  ); // 선택 배경(옅은 블루, 글자는 Primary 이상으로 진하게)
+  // 디자인 토큰: 흰 배경 · 진한 차콜 글자·주요 동작(무채색) · 색은 주택 계열 구분에만. 대비는 흰 바탕 기준 WCAG AA(4.5:1) 이상.
+  // Primary: 진한 차콜(버튼·선택·오늘 표시). 파란색은 쓰지 않는다
+  static const navy = Color(0xFF111827);
+  // 선택 배경: 옅은 회색
+  static const navySoft = Color(0xFFF3F4F6);
   static const ivory = Colors.white; // 기본 배경(순백)
   static const surface = Colors.white;
   static const line = Color(0xFFE5E7EB); // 구분선(밝은 중립 회색)

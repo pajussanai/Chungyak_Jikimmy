@@ -22,6 +22,9 @@ EventGroup groupOf(String code) => switch (code) {
   _ => EventGroup.other,
 };
 
+/// 주택 유형을 하나도 고르지 않은 상태(빈 집합은 '전체'라서 따로 표시). 어떤 공고와도 맞지 않는다.
+const noneSelected = '__NONE__';
+
 /// 기본 표시 묶음: 청약 접수·당첨자 발표·서류 제출(계약·모집공고·기타·입주 예정은 선택 표시)
 const defaultGroups = {EventGroup.apply, EventGroup.announce, EventGroup.docs};
 
