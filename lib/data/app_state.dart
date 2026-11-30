@@ -6,12 +6,14 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'filters.dart';
+import 'key_aliases.dart';
 import 'models.dart';
 import 'repository.dart';
 
 const _kFavorites = 'cj.favorites.v1';
 const _kLastFavorite = 'cj.lastFavoriteId.v1';
 const _kBookmarks = 'cj.bookmarks.v1';
+const _kKeyAliasApplied = 'cj.keyAliasApplied.v1';
 
 enum SaveResult { saved, duplicateSpec, duplicateName, emptyName }
 
@@ -63,6 +65,16 @@ class AppState extends ChangeNotifier {
       if (f != null) {
         activeFavoriteId = f.id;
         calendarFilter = f.spec;
+      }
+      // 공고 키가 바뀐 관심 공고를 새 키로(대응표 버전당 한 번)
+      final m = migrateBookmarkKeys(
+        bookmarks,
+        appliedVersion: _prefs!.getInt(_kKeyAliasApplied) ?? 0,
+      );
+      if (!m.skipped) {
+        bookmarks = m.bookmarks;
+        if (m.converted + m.merged > 0) await _write();
+        await _prefs!.setInt(_kKeyAliasApplied, keyAliasVersion);
       }
     } catch (_) {
       // 저장소를 쓸 수 없는 환경(사생활 보호 모드 등): 전체 보기로 계속 동작

@@ -1,26 +1,27 @@
 {
  "schema": 1,
- "dataVersion": "83e51548370c64cb2149d6dc958fe2cb9b3d68a4bcce8277e02df899e56b358c",
- "generatedAt": "2026-11-28T02:51:32+09:00",
+ "dataVersion": "f1e4a8be78ba4a4816f96e30c4cebb032c18e69e6fea034250af8e74b914af1a",
+ "generatedAt": "2026-12-01T01:36:21+09:00",
  "collection": {
   "result": "SUCCESS",
-  "startedAt": "2026-11-28T01:41:49+09:00",
-  "finishedAt": "2026-11-28T01:44:49+09:00",
+  "startedAt": "2026-12-01T00:19:26+09:00",
+  "finishedAt": "2026-12-01T00:24:37+09:00",
   "sources": {
    "APPLYHOME": {
-    "result": "SUCCESS",
-    "announcements": 320,
-    "events": 2185
+    "result": "SKIPPED",
+    "announcements": null,
+    "events": null,
+    "skipReason": "OPERATION_NOT_APPROVED"
    },
    "LH": {
     "result": "SUCCESS",
-    "announcements": 436,
-    "events": 3283
+    "announcements": 427,
+    "events": 3235
    },
    "MYHOME": {
     "result": "SUCCESS",
-    "announcements": 88,
-    "events": 264
+    "announcements": 83,
+    "events": 249
    },
    "SH_PORTAL": {
     "result": "SUCCESS",
@@ -31,25 +32,25 @@
  },
  "calendar": {
   "generated": true,
-  "generatedAt": "2026-11-28T02:51:32+09:00",
+  "generatedAt": "2026-12-01T01:36:21+09:00",
   "window": {
-   "from": "2026-05",
-   "to": "2028-11"
+   "from": "2026-06",
+   "to": "2028-12"
   },
   "months": 31,
-  "details": 765,
+  "details": 769,
   "bySource": {
    "SH_PORTAL": {
     "announcements": 5,
-    "events": 21
+    "events": 17
    },
    "LH": {
-    "announcements": 435,
-    "events": 3258
+    "announcements": 439,
+    "events": 3292
    },
    "APPLYHOME": {
     "announcements": 320,
-    "events": 1917
+    "events": 1919
    },
    "MYHOME": {
     "announcements": 6,
@@ -58,13 +59,13 @@
   }
  },
  "announcements": {
-  "total": 770,
-  "active": 765,
+  "total": 774,
+  "active": 769,
   "history": 5,
   "byState": {
-   "CLOSED": 287,
-   "OPEN": 369,
-   "UPCOMING": 106,
+   "CLOSED": 300,
+   "OPEN": 423,
+   "UPCOMING": 43,
    "UNSCHEDULED": 3,
    "ARCHIVED": 5
   }
