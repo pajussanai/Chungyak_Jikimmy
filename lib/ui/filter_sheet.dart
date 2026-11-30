@@ -474,10 +474,10 @@ class _Grid extends StatelessWidget {
   );
 }
 
-/// 체크 한 줄: 체크박스(중간 체크 지원) · 아이콘/색 점 · 이름 · 건수 · (계열) 펼치기
+/// 체크 한 줄: 체크박스(체크·빈칸 두 가지, 일부 선택은 빈칸) · 아이콘/색 점 · 이름 · 건수 · (계열) 펼치기
 class _CheckRow extends StatelessWidget {
   final String label;
-  final bool? value; // null = 일부 선택
+  final bool? value; // null = 일부 선택(빈칸으로 표시, 누르면 전부 선택)
   final VoidCallback onTap;
   final int? count;
   final int indent;
@@ -508,8 +508,8 @@ class _CheckRow extends StatelessWidget {
         children: [
           SizedBox(width: 24.0 * indent),
           Checkbox(
-            value: value,
-            tristate: true,
+            value: value ?? false, // 일부 선택도 빈칸으로(체크·빈칸 두 가지만)
+            tristate: false,
             onChanged: (_) => onTap(),
             visualDensity: VisualDensity.compact,
           ),
