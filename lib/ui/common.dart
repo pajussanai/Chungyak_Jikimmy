@@ -126,10 +126,10 @@ String displayState(ListEntry e, String today) {
 }
 
 /// 상태 라벨: 주택 계열 색과 겹치지 않게 흑·백·회색 형태로 구분한다(색이 아니라 모양으로).
-///   접수 중 = 검정 바탕 흰 글자 / 접수 예정·예정 = 흰 바탕 검정 테두리 / 접수 마감 = 진회색 바탕 흰 글자
+///   접수 중 = 초록 바탕 흰 글자 / 접수 예정·예정 = 흰 바탕 검정 테두리 / 접수 마감 = 진회색 바탕 흰 글자
 ///   진행 중 = 옅은 회색 바탕 / 일정 미정 = 흰 바탕 회색 테두리 / 종료·이력 = 옅은 회색 바탕 회색 글자
 const stateStyle = {
-  'APPLYING': (Colors.white, Color(0xFF111827), null),
+  'APPLYING': (Colors.white, Color(0xFF15803D), null), // 접수 중 = 초록(지금 신청 가능)
   'APPLY_UPCOMING': (Color(0xFF111827), Colors.white, Color(0xFF111827)),
   'UPCOMING': (Color(0xFF111827), Colors.white, Color(0xFF111827)),
   'APPLY_CLOSED': (Colors.white, Color(0xFF6B7280), null),

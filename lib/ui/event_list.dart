@@ -403,7 +403,7 @@ class _EventLine extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: EventLabel(group: g, text: label),
+              child: EventLabel(group: g, text: label, role: role),
             ),
           ),
           const SizedBox(width: 8),
@@ -439,34 +439,56 @@ class _EventLine extends StatelessWidget {
   }
 }
 
-/// 일정 종류 라벨: 묶음 색 바탕 + 흰 글자 + 아이콘(색만으로 구분하지 않음)
+/// 일정 종류 라벨: 그날 역할에 따라 의미 있는 포인트를 준다(아이콘·글자도 함께 표시)
+///   접수 마감 = 빨강(가장 급함) · 시작 = 진한 차콜 · 하루 일정(발표 등) = 진한 회색 · 기간 진행 중 = 옅은 회색
 class EventLabel extends StatelessWidget {
   final EventGroup group;
   final String text;
-  const EventLabel({super.key, required this.group, required this.text});
+  final DayRole? role;
+  const EventLabel({
+    super.key,
+    required this.group,
+    required this.text,
+    this.role,
+  });
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(5, 2, 7, 2),
-    decoration: BoxDecoration(
-      color: groupColor[group],
-      borderRadius: BorderRadius.circular(4),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(groupIcon[group], size: 13, color: Colors.white),
-        const SizedBox(width: 3),
-        Text(
-          text,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+  Widget build(BuildContext context) {
+    final deadline = role == DayRole.end && group == EventGroup.apply;
+    final (Color bg, Color fg) = deadline
+        ? (const Color(0xFFB91C1C), Colors.white)
+        : role == DayRole.start
+        ? (const Color(0xFF111827), Colors.white)
+        : role == DayRole.ongoing
+        ? (const Color(0xFFE5E7EB), const Color(0xFF111827))
+        : (const Color(0xFF4B5563), Colors.white);
+    final icon = deadline
+        ? Icons.alarm
+        : role == DayRole.start
+        ? Icons.play_arrow_rounded
+        : groupIcon[group];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(5, 2, 7, 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: fg),
+          const SizedBox(width: 3),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class Tag extends StatelessWidget {
